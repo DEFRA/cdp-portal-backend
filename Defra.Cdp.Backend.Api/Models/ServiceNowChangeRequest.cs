@@ -25,9 +25,9 @@ public class ServiceNowChangeRequest
     [JsonIgnore]
     public string? FailureReason { get; set; }
 
-    [JsonIgnore]
+    [JsonPropertyName("attempt")]
     public int? Attempt { get; set; }
 
-    [JsonIgnore]
+    [JsonPropertyName("maxAttempts")]
     public int? MaxAttempts { get; set; }
 }

@@ -4,6 +4,7 @@ using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
 using Defra.Cdp.Backend.Api.Services.Entities;
 using Defra.Cdp.Backend.Api.Services.Github.Workflows;
+using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Model;
 using Defra.Cdp.Backend.Api.Services.Snow.Models;
 using Microsoft.Extensions.Options;
 using Serilog.Context;
@@ -24,6 +25,7 @@ public class SnowDeploymentTriggerService(
 {
     private const string Repo = "cdp-deployments-snow";
     private const string SnowWorkflowTriggerEventAction = "snow-deployment-record-triggered";
+    private const string DispatchFailureStage = "dispatch";
 
     public async Task TriggerDeploymentRecord(ServiceStatusChange statusChange, CancellationToken cancellationToken)
     {
@@ -76,15 +78,34 @@ public class SnowDeploymentTriggerService(
                 statusChange.DeploymentId,
                 teamName);
 
-            var response =
-                await triggerWorkflowService.TriggerWorkflow(Repo, workflow, inputs, cancellationToken);
+            GitHubTriggerWorkflowResponse? response;
+            try
+            {
+                response = await triggerWorkflowService.TriggerWorkflow(Repo, workflow, inputs, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                // No run exists, so the scheduled retrier in cdp-deployments-snow will never see it. Record the
+                // failure so the portal shows Request Failed.
+                await deploymentsService.UpdateServiceNowChangeRequest(
+                    new ServiceNowChangeRequest
+                    {
+                        CdpDeploymentId = statusChange.DeploymentId,
+                        Service = statusChange.EntityId,
+                        Status = ChangeRequestStatuses.Failed,
+                        FailureStage = DispatchFailureStage,
+                        FailureReason = ex.Message
+                    }, cancellationToken);
+                throw;
+            }
 
+            // Only once GitHub has accepted the run, so "requested" means a run exists
             await deploymentsService.UpdateServiceNowChangeRequest(
                 new ServiceNowChangeRequest
                 {
                     CdpDeploymentId = statusChange.DeploymentId,
                     Service = statusChange.EntityId,
-                    Status = "requested",
+                    Status = ChangeRequestStatuses.Requested,
                     WorkflowRunUrl = response?.WorkflowRunUrl
                 }, cancellationToken);
 

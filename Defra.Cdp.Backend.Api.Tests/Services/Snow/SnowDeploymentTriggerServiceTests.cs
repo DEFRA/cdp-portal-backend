@@ -1,14 +1,17 @@
 using System.Text.Json;
 using Defra.Cdp.Backend.Api.Config;
+using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
 using Defra.Cdp.Backend.Api.Services.Entities;
 using Defra.Cdp.Backend.Api.Services.Entities.Model;
 using Defra.Cdp.Backend.Api.Services.Github.Workflows;
+using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Model;
 using Defra.Cdp.Backend.Api.Services.Snow;
 using Defra.Cdp.Backend.Api.Services.Snow.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using EntityStatus = Defra.Cdp.Backend.Api.Services.Entities.Model.Status;
 using EntityType = Defra.Cdp.Backend.Api.Services.Entities.Model.Type;
 
@@ -202,4 +205,65 @@ public class SnowDeploymentTriggerServiceTests
             Arg.Any<SnowDeploymentWorkflowInputs>(),
             Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task RecordsRequestedWhenWorkflowIsDispatched()
+    {
+        var (service, triggerWorkflowService, deploymentService) = CreateService();
+        triggerWorkflowService
+            .TriggerWorkflow(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SnowDeploymentWorkflowInputs>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new GitHubTriggerWorkflowResponse { WorkflowRunUrl = "https://github.com/run/1" });
+
+        await service.TriggerDeploymentRecord(CompletedStatusChange(), TestContext.Current.CancellationToken);
+
+        await deploymentService.Received(1).UpdateServiceNowChangeRequest(
+            Arg.Is<ServiceNowChangeRequest>(cr =>
+                cr.Status == ChangeRequestStatuses.Requested &&
+                cr.WorkflowRunUrl == "https://github.com/run/1"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RecordsFailedWhenWorkflowDispatchThrows()
+    {
+        var (service, triggerWorkflowService, deploymentService) = CreateService();
+        triggerWorkflowService
+            .TriggerWorkflow(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<SnowDeploymentWorkflowInputs>(),
+                Arg.Any<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("GitHub is down"));
+
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            service.TriggerDeploymentRecord(CompletedStatusChange(), TestContext.Current.CancellationToken));
+
+        await deploymentService.Received(1).UpdateServiceNowChangeRequest(
+            Arg.Is<ServiceNowChangeRequest>(cr =>
+                cr.Status == ChangeRequestStatuses.Failed &&
+                cr.FailureStage == "dispatch" &&
+                cr.FailureReason == "GitHub is down"),
+            Arg.Any<CancellationToken>());
+    }
+
+    private static (SnowDeploymentTriggerService, ITriggerWorkflowService, IDeploymentsService) CreateService()
+    {
+        var triggerWorkflowService = Substitute.For<ITriggerWorkflowService>();
+        var entitiesService = Substitute.For<IEntitiesService>();
+        var deploymentService = Substitute.For<IDeploymentsService>();
+
+        var service = new SnowDeploymentTriggerService(triggerWorkflowService, entitiesService, deploymentService,
+            Options.Create(new SnowOptions { Workflows = { ["prod"] = "deploy.yml" } }),
+            NullLogger<SnowDeploymentTriggerService>.Instance);
+
+        return (service, triggerWorkflowService, deploymentService);
+    }
+
+    private static ServiceStatusChange CompletedStatusChange() => new()
+    {
+        DeploymentId = "deployment-123",
+        Environment = "prod",
+        OldStatus = "SERVICE_DEPLOYMENT_IN_PROGRESS",
+        NewStatus = "SERVICE_DEPLOYMENT_COMPLETED",
+        EntityId = "cdp-portal-backend",
+        Version = "1.2.3"
+    };
 }

@@ -24,7 +24,10 @@ public record ServiceNowChangeRequestPayload(
 
 public static class ChangeRequestStatuses
 {
-    // These are the statuses we can get in payload but we 
+    // Set by the portal when it dispatches the workflow
+    public const string Requested = "requested";
+
+    // Sent by cdp-deployments-snow in the payload
     public const string Created = "created";
     public const string Pending = "pending";
     public const string Failed = "failed";
