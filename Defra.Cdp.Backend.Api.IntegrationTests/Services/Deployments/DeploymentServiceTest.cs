@@ -484,7 +484,7 @@ public class DeploymentServiceTest : ServiceTest
     }
 
     [Fact]
-    public async Task UpdateServiceNowChangeRequestKeepsRequestedAtFromEarlierUpdate()
+    public async Task WorkflowEventDoesNotClearRequestedAt()
     {
         var service = new DeploymentsService(_mongoFactory, Substitute.For<IEntitiesService>(),
             _userServiceBackendClient, new NullLoggerFactory());
