@@ -275,6 +275,8 @@ public class SnowDeploymentTriggerServiceTests
         var triggerWorkflowService = Substitute.For<ITriggerWorkflowService>();
         var deploymentService = Substitute.For<IDeploymentsService>();
         deploymentService.FindDeployment("deployment-123", Arg.Any<CancellationToken>()).Returns(deployment);
+        deploymentService.ClaimServiceNowChangeRequestRetry(Arg.Any<Deployment>(), Arg.Any<DateTime>(),
+            Arg.Any<CancellationToken>()).Returns(true);
 
         var options = new SnowOptions
         {
@@ -372,6 +374,22 @@ public class SnowDeploymentTriggerServiceTests
             Arg.Is<ServiceNowChangeRequest>(cr =>
                 cr.Status == ChangeRequestStatuses.Requested && cr.RequestedAt != null),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RetryStartsNoRunWhenAnotherClickClaimedItFirst()
+    {
+        var (service, triggerWorkflowService, deploymentService) =
+            CreateRetryService(CompletedDeployment(ChangeRequest(ChangeRequestStatuses.Failed)));
+        deploymentService.ClaimServiceNowChangeRequestRetry(Arg.Any<Deployment>(), Arg.Any<DateTime>(),
+            Arg.Any<CancellationToken>()).Returns(false);
+
+        var result = await service.RetryDeploymentRecord("cdp-portal-backend", "deployment-123",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(SnowRetryResult.AlreadyHandled, result);
+        await triggerWorkflowService.DidNotReceiveWithAnyArgs()
+            .TriggerWorkflow<SnowDeploymentWorkflowInputs>(default!, default!, default!, default);
     }
 
     [Fact]

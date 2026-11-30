@@ -39,7 +39,8 @@ public enum SnowRetryResult
     NotFound,
 
     // Someone got there first: a change request exists, or a request is already in progress (e.g. retried from
-    // another tab). The UI hides Retry then, so this comes from a page that is out of date.
+    // another tab, or by someone else at the same moment). The UI hides Retry then, so this comes from a page that is
+    // out of date.
     AlreadyHandled,
 
     // Retry doesn't apply: no change requests in this environment, deployed before they went live, or the deployment
@@ -74,6 +75,13 @@ public class SnowDeploymentTriggerService(
         if (refusal != null)
         {
             return refusal.Value;
+        }
+
+        // Unlike the first request, Retry stores requested before calling GitHub: only the click that wins the claim
+        // goes on, so two people (or tabs) retrying at once start one run, not two
+        if (!await deploymentsService.ClaimServiceNowChangeRequestRetry(deployment, DateTime.UtcNow, cancellationToken))
+        {
+            return SnowRetryResult.AlreadyHandled;
         }
 
         try
