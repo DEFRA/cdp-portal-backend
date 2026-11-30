@@ -10,7 +10,7 @@ public class SnowOptions
         new(StringComparer.OrdinalIgnoreCase);
 
     // When change requests went live per environment. Older deployments never had one and can't be retried.
-    public Dictionary<string, DateTime> ChangeRequestsFrom { get; init; } =
+    public Dictionary<string, DateTimeOffset> ChangeRequestsFrom { get; init; } =
         new(StringComparer.OrdinalIgnoreCase);
 
     // How long a request may go without a reply before it counts as failed.

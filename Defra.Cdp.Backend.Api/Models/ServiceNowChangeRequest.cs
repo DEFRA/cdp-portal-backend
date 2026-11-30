@@ -25,13 +25,13 @@ public class ServiceNowChangeRequest
     [JsonIgnore]
     public string? FailureReason { get; set; }
 
-    [JsonPropertyName("attempt")]
+    [JsonIgnore]
     public int? Attempt { get; set; }
 
-    [JsonPropertyName("maxAttempts")]
+    [JsonIgnore]
     public int? MaxAttempts { get; set; }
 
     // When the portal last sent the request to GitHub; the "no reply" cut-off counts from here
-    [JsonPropertyName("requestedAt")]
+    [JsonIgnore]
     public DateTime? RequestedAt { get; set; }
 }
