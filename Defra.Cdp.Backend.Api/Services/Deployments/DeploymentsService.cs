@@ -234,8 +234,22 @@ public class DeploymentsService(
         ServiceNowChangeRequest changeRequest,
         CancellationToken ct)
     {
+        // Field by field, so a workflow event (which has no requestedAt) keeps the time the portal sent the request
         var update = new UpdateDefinitionBuilder<Deployment>()
-            .Set(d => d.ServiceNowChangeRequest, changeRequest);
+            .Set(d => d.ServiceNowChangeRequest!.CdpDeploymentId, changeRequest.CdpDeploymentId)
+            .Set(d => d.ServiceNowChangeRequest!.Service, changeRequest.Service)
+            .Set(d => d.ServiceNowChangeRequest!.Status, changeRequest.Status)
+            .Set(d => d.ServiceNowChangeRequest!.WorkflowRunUrl, changeRequest.WorkflowRunUrl)
+            .Set(d => d.ServiceNowChangeRequest!.ChangeRequestNumber, changeRequest.ChangeRequestNumber)
+            .Set(d => d.ServiceNowChangeRequest!.FailureStage, changeRequest.FailureStage)
+            .Set(d => d.ServiceNowChangeRequest!.FailureReason, changeRequest.FailureReason)
+            .Set(d => d.ServiceNowChangeRequest!.Attempt, changeRequest.Attempt)
+            .Set(d => d.ServiceNowChangeRequest!.MaxAttempts, changeRequest.MaxAttempts);
+
+        if (changeRequest.RequestedAt != null)
+        {
+            update = update.Set(d => d.ServiceNowChangeRequest!.RequestedAt, changeRequest.RequestedAt);
+        }
 
         var result = await Collection.UpdateOneAsync(
             d => d.CdpDeploymentId == changeRequest.CdpDeploymentId,

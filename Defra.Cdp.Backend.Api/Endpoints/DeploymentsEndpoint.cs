@@ -4,6 +4,8 @@ using Defra.Cdp.Backend.Api.Services.Deployments;
 using Defra.Cdp.Backend.Api.Services.Entities;
 using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.Secrets;
+using Defra.Cdp.Backend.Api.Services.Snow;
+using Defra.Cdp.Backend.Api.Utils.Auth;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using static Defra.Cdp.Backend.Api.Services.Aws.Deployments.DeploymentStatus;
@@ -23,6 +25,29 @@ public static class DeploymentsEndpoint
         app.MapGet("/running-services/filters", RunningServicesFilters);
         app.MapPost("/deployments", RegisterDeployment);
         app.MapGet("/deployment-settings/{service}/{environment}", FindDeploymentSettings);
+        app.MapPost("/entities/{name}/deployments/{deploymentId}/servicenow-change-request/retry",
+                RetryServiceNowChangeRequest)
+            .RequireOwnership("name");
+    }
+
+    // POST /entities/{name}/deployments/{deploymentId}/servicenow-change-request/retry
+    private static async Task<Results<Accepted, NotFound<ApiError>, Conflict<ApiError>, JsonHttpResult<ApiError>>>
+        RetryServiceNowChangeRequest(ISnowDeploymentTriggerService snowDeploymentTriggerService, string name,
+            string deploymentId, CancellationToken cancellationToken)
+    {
+        var result = await snowDeploymentTriggerService.RetryDeploymentRecord(name, deploymentId, cancellationToken);
+
+        return result switch
+        {
+            SnowRetryResult.Requested => TypedResults.Accepted((string?)null),
+            SnowRetryResult.NotFound => TypedResults.NotFound(new ApiError($"{deploymentId} was not found")),
+            SnowRetryResult.AlreadyHandled => TypedResults.Conflict(
+                new ApiError("The change request has already been handled. Its status shows in Change Record.")),
+            SnowRetryResult.NotRetryable => TypedResults.Conflict(
+                new ApiError("This change request can't be retried.")),
+            _ => TypedResults.Json(new ApiError("Couldn't reach GitHub. Try again in a few minutes."),
+                statusCode: StatusCodes.Status502BadGateway)
+        };
     }
 
     // GET /deployments or with query params GET /deployments?environment=dev&service=forms-runner&user=jeff&status=running&page=1&offset=0&size=50
