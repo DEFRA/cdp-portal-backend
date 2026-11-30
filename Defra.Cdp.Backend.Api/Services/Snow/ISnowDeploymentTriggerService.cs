@@ -20,7 +20,9 @@ public interface ISnowDeploymentTriggerService
     /// Sends the change request again, as a new run with its own automatic attempts, for a deployment whose request
     /// failed, got no reply in time, or never reached GitHub.
     /// </summary>
-    Task<SnowRetryResult> RetryDeploymentRecord(string service, string deploymentId,
+    Task<SnowRetryResult> RetryDeploymentRecord(
+        string service,
+        string deploymentId,
         CancellationToken cancellationToken);
 }
 
@@ -57,7 +59,9 @@ public class SnowDeploymentTriggerService(
     private const string SnowWorkflowTriggerEventAction = "snow-deployment-record-triggered";
     private const string DispatchFailureStage = "dispatch";
 
-    public async Task<SnowRetryResult> RetryDeploymentRecord(string service, string deploymentId,
+    public async Task<SnowRetryResult> RetryDeploymentRecord(
+        string service,
+        string deploymentId,
         CancellationToken cancellationToken)
     {
         var deployment = await deploymentsService.FindDeployment(deploymentId, cancellationToken);
@@ -94,26 +98,14 @@ public class SnowDeploymentTriggerService(
         }
     }
 
-    // Null when it can be retried: same rules as the Failed badge in cdp-portal-frontend
-    private SnowRetryResult? WhyNotRetryable(Deployment deployment)
-    {
-        if (!snowOptions.Value.AppliesTo(deployment) ||
-            deployment.LastDeploymentStatus != SERVICE_DEPLOYMENT_COMPLETED)
+    // Null when it can be retried, which is when the portal shows Failed
+    private SnowRetryResult? WhyNotRetryable(Deployment deployment) =>
+        ChangeRecords.For(deployment, snowOptions.Value, DateTime.UtcNow)?.State switch
         {
-            return SnowRetryResult.NotRetryable;
-        }
-
-        var changeRequest = deployment.ServiceNowChangeRequest;
-        var noReplyBefore = DateTime.UtcNow - snowOptions.Value.ReplyWindow;
-        var sentAt = changeRequest?.RequestedAt ?? deployment.Created;
-
-        return changeRequest?.Status switch
-        {
-            ChangeRequestStatuses.Created => SnowRetryResult.AlreadyHandled,
-            ChangeRequestStatuses.Failed => null,
-            _ => sentAt < noReplyBefore ? null : SnowRetryResult.AlreadyHandled
+            ChangeRecordStates.Failed => null,
+            ChangeRecordStates.Created or ChangeRecordStates.InProgress => SnowRetryResult.AlreadyHandled,
+            _ => SnowRetryResult.NotRetryable
         };
-    }
 
     public async Task TriggerDeploymentRecord(ServiceStatusChange statusChange, CancellationToken cancellationToken)
     {

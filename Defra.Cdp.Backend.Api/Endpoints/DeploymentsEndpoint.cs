@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Defra.Cdp.Backend.Api.Config;
 using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
 using Defra.Cdp.Backend.Api.Services.Entities;
@@ -8,6 +9,7 @@ using Defra.Cdp.Backend.Api.Services.Snow;
 using Defra.Cdp.Backend.Api.Utils.Auth;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using static Defra.Cdp.Backend.Api.Services.Aws.Deployments.DeploymentStatus;
 
 namespace Defra.Cdp.Backend.Api.Endpoints;
@@ -32,8 +34,11 @@ public static class DeploymentsEndpoint
 
     // POST /entities/{name}/deployments/{deploymentId}/servicenow-change-request/retry
     private static async Task<Results<Accepted, NotFound<ApiError>, Conflict<ApiError>, JsonHttpResult<ApiError>>>
-        RetryServiceNowChangeRequest(ISnowDeploymentTriggerService snowDeploymentTriggerService, string name,
-            string deploymentId, CancellationToken cancellationToken)
+        RetryServiceNowChangeRequest(
+            ISnowDeploymentTriggerService snowDeploymentTriggerService,
+            string name,
+            string deploymentId,
+            CancellationToken cancellationToken)
     {
         var result = await snowDeploymentTriggerService.RetryDeploymentRecord(name, deploymentId, cancellationToken);
 
@@ -52,6 +57,7 @@ public static class DeploymentsEndpoint
 
     // GET /deployments or with query params GET /deployments?environment=dev&service=forms-runner&user=jeff&status=running&page=1&offset=0&size=50
     private static async Task<Ok<Paginated<Deployment>>> FindLatestDeployments(IDeploymentsService deploymentsService, IEntitiesService entitiesService,
+        IOptions<SnowOptions> snowOptions,
         [FromQuery(Name = "team")] string? team,
         [FromQuery(Name = "teamId")] string[]? teams,
         [AsParameters] DeploymentMatchers matchers,
@@ -79,10 +85,13 @@ public static class DeploymentsEndpoint
             pagination.Size ?? DeploymentsService.DefaultPageSize,
             cancellationToken
         );
+        var now = DateTime.UtcNow;
+        deploymentsPage.Data.ForEach(deployment => ChangeRecords.AddTo(deployment, snowOptions.Value, now));
         return TypedResults.Ok(deploymentsPage);
     }
 
     private static async Task<Ok<Paginated<DeploymentOrMigration>>> FindLatestDeploymentsWithMigrations(IDeploymentsService deploymentsService, IEntitiesService entitiesService,
+        IOptions<SnowOptions> snowOptions,
         [FromQuery(Name = "team")] string? team,
         [FromQuery(Name = "teamId")] string[]? teams,        
         [AsParameters] DeploymentMatchers matchers,
@@ -111,6 +120,11 @@ public static class DeploymentsEndpoint
             pagination.Size ?? DeploymentsService.DefaultPageSize,
             cancellationToken
         );
+        var now = DateTime.UtcNow;
+        foreach (var deployment in deploymentsPage.Data.Select(d => d.Deployment).OfType<Deployment>())
+        {
+            ChangeRecords.AddTo(deployment, snowOptions.Value, now);
+        }
         return TypedResults.Ok(deploymentsPage);
     }
 
@@ -130,7 +144,10 @@ public static class DeploymentsEndpoint
     }
 
     // Get /deployments/{deploymentId}
-    private static async Task<Results<NotFound<ApiError>, Ok<Deployment>>> FindDeployment(IDeploymentsService deploymentsService, string deploymentId,
+    private static async Task<Results<NotFound<ApiError>, Ok<Deployment>>> FindDeployment(
+        IDeploymentsService deploymentsService,
+        IOptions<SnowOptions> snowOptions,
+        string deploymentId,
         CancellationToken cancellationToken)
     {
         var deployment = await deploymentsService.FindDeployment(deploymentId, cancellationToken);
@@ -138,6 +155,7 @@ public static class DeploymentsEndpoint
         if (deployment == null) return TypedResults.NotFound(new ApiError($"{deploymentId} was not found"));
 
         deployment.Secrets.Keys.Sort();
+        ChangeRecords.AddTo(deployment, snowOptions.Value, DateTime.UtcNow);
         return TypedResults.Ok(deployment);
     }
 

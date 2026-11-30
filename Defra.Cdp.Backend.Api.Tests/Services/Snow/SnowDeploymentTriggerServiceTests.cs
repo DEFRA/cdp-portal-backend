@@ -287,8 +287,10 @@ public class SnowDeploymentTriggerServiceTests
         return (service, triggerWorkflowService, deploymentService);
     }
 
-    private static Deployment CompletedDeployment(ServiceNowChangeRequest? changeRequest = null,
-        DateTime? created = null, string lastDeploymentStatus = "SERVICE_DEPLOYMENT_COMPLETED") => new()
+    private static Deployment CompletedDeployment(
+        ServiceNowChangeRequest? changeRequest = null,
+        DateTime? created = null,
+        string lastDeploymentStatus = "SERVICE_DEPLOYMENT_COMPLETED") => new()
     {
         CdpDeploymentId = "deployment-123",
         Environment = "prod",
@@ -319,7 +321,9 @@ public class SnowDeploymentTriggerServiceTests
 
     [Theory]
     [MemberData(nameof(NotRetryableDeployments))]
-    public async Task RetryRefusesWhenNothingNeedsRetrying(string reason, Deployment? deployment,
+    public async Task RetryRefusesWhenNothingNeedsRetrying(
+        string reason,
+        Deployment? deployment,
         SnowRetryResult expected)
     {
         var (service, triggerWorkflowService, _) = CreateRetryService(deployment);
