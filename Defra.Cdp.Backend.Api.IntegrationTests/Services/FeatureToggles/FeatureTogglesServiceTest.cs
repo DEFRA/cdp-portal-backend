@@ -28,4 +28,15 @@ public class FeatureTogglesServiceTest(MongoContainerFixture fixture) : ServiceT
 
         Assert.False(await service.IsAnyToggleActiveForPath("/flag-test-page", TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public async Task ActiveToggleWithNullUrlDisablesNoPages()
+    {
+        var service = new FeatureTogglesService(CreateMongoDbClientFactory(), new NullLoggerFactory());
+        await service.CreateToggle(
+            new FeatureToggle { Id = "null-flag-test", Name = "Null flag", Url = null!, Active = true },
+            TestContext.Current.CancellationToken);
+
+        Assert.False(await service.IsAnyToggleActiveForPath("/null-flag-test-page", TestContext.Current.CancellationToken));
+    }
 }
