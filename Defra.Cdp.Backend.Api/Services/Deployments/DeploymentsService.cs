@@ -5,6 +5,7 @@ using Defra.Cdp.Backend.Api.Services.Aws;
 using Defra.Cdp.Backend.Api.Services.Entities;
 using Defra.Cdp.Backend.Api.Services.Entities.Model;
 using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
+using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Model;
 using Defra.Cdp.Backend.Api.Services.Migrations;
 using Defra.Cdp.Backend.Api.Services.Usage;
 using MongoDB.Bson;
@@ -38,6 +39,15 @@ public interface IDeploymentsService
         CancellationToken ct);
 
     Task<bool> UpdateServiceNowChangeRequest(ServiceNowChangeRequest changeRequest, CancellationToken ct);
+
+    /// <summary>
+    /// Marks the change request as requested again, only if it is still as the caller read it. False when someone else
+    /// changed it first, e.g. another click on Retry.
+    /// </summary>
+    Task<bool> ClaimServiceNowChangeRequestRetry(
+        Deployment deployment,
+        DateTime requestedAt,
+        CancellationToken ct);
 
     Task UpdateInstance(string cdpDeploymentId, string instanceId, DeploymentInstanceStatus instanceStatus,
         CancellationToken ct);
@@ -234,11 +244,56 @@ public class DeploymentsService(
         ServiceNowChangeRequest changeRequest,
         CancellationToken ct)
     {
+        // Field by field, so a workflow event (which has no requestedAt) keeps the time the portal sent the request
         var update = new UpdateDefinitionBuilder<Deployment>()
-            .Set(d => d.ServiceNowChangeRequest, changeRequest);
+            .Set(d => d.ServiceNowChangeRequest!.CdpDeploymentId, changeRequest.CdpDeploymentId)
+            .Set(d => d.ServiceNowChangeRequest!.Service, changeRequest.Service)
+            .Set(d => d.ServiceNowChangeRequest!.Status, changeRequest.Status)
+            .Set(d => d.ServiceNowChangeRequest!.WorkflowRunUrl, changeRequest.WorkflowRunUrl)
+            .Set(d => d.ServiceNowChangeRequest!.ChangeRequestNumber, changeRequest.ChangeRequestNumber)
+            .Set(d => d.ServiceNowChangeRequest!.FailureStage, changeRequest.FailureStage)
+            .Set(d => d.ServiceNowChangeRequest!.FailureReason, changeRequest.FailureReason)
+            .Set(d => d.ServiceNowChangeRequest!.Attempt, changeRequest.Attempt)
+            .Set(d => d.ServiceNowChangeRequest!.MaxAttempts, changeRequest.MaxAttempts);
+
+        if (changeRequest.RequestedAt != null)
+        {
+            update = update.Set(d => d.ServiceNowChangeRequest!.RequestedAt, changeRequest.RequestedAt);
+        }
 
         var result = await Collection.UpdateOneAsync(
             d => d.CdpDeploymentId == changeRequest.CdpDeploymentId,
+            update,
+            cancellationToken: ct);
+
+        return result.MatchedCount > 0;
+    }
+
+    public async Task<bool> ClaimServiceNowChangeRequestRetry(
+        Deployment deployment,
+        DateTime requestedAt,
+        CancellationToken ct)
+    {
+        // Compare-and-set: Mongo updates one document atomically, so of two claims on the same state only one matches.
+        // Every request sets a new requestedAt, so status and requestedAt are enough to tell whether it changed.
+        var fb = Builders<Deployment>.Filter;
+        var seen = deployment.ServiceNowChangeRequest;
+        var unchanged = seen == null
+            ? fb.Eq(d => d.ServiceNowChangeRequest, null)
+            : fb.And(
+                fb.Eq(d => d.ServiceNowChangeRequest!.Status, seen.Status),
+                fb.Eq(d => d.ServiceNowChangeRequest!.RequestedAt, seen.RequestedAt));
+
+        var update = Builders<Deployment>.Update.Set(d => d.ServiceNowChangeRequest, new ServiceNowChangeRequest
+        {
+            CdpDeploymentId = deployment.CdpDeploymentId,
+            Service = deployment.Service,
+            Status = ChangeRequestStatuses.Requested,
+            RequestedAt = requestedAt
+        });
+
+        var result = await Collection.UpdateOneAsync(
+            fb.And(fb.Eq(d => d.CdpDeploymentId, deployment.CdpDeploymentId), unchanged),
             update,
             cancellationToken: ct);
 

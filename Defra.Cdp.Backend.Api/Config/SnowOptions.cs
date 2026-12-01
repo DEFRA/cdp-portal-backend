@@ -1,3 +1,5 @@
+using Defra.Cdp.Backend.Api.Models;
+
 namespace Defra.Cdp.Backend.Api.Config;
 
 public class SnowOptions
@@ -6,4 +8,16 @@ public class SnowOptions
 
     public Dictionary<string, string> Workflows { get; init; } =
         new(StringComparer.OrdinalIgnoreCase);
+
+    // When change requests went live per environment. Older deployments never had one and can't be retried.
+    public Dictionary<string, DateTimeOffset> ChangeRequestsFrom { get; init; } =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    // How long a request may go without a reply before it counts as failed.
+    public TimeSpan ReplyWindow { get; init; } = TimeSpan.FromHours(24);
+
+    public bool AppliesTo(Deployment deployment) =>
+        Workflows.ContainsKey(deployment.Environment) &&
+        ChangeRequestsFrom.TryGetValue(deployment.Environment, out var from) &&
+        deployment.Created >= from;
 }

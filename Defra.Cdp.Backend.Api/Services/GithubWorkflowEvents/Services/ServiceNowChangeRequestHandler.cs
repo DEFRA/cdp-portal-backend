@@ -26,6 +26,24 @@ public class ServiceNowChangeRequestHandler(IDeploymentsService deploymentsServi
 
         var payload = workflowEvent.Payload;
 
+        // cdp-deployments-snow only reports "created" once ServiceNow returned a CHG number
+        if (payload.Status == ChangeRequestStatuses.Created && string.IsNullOrWhiteSpace(payload.ChangeRequestNumber))
+        {
+            _logger.LogError(
+                "Ignoring ServiceNow change request event for deployment {CdpDeploymentId}: status created without a change request number",
+                payload.CdpDeploymentId);
+            return;
+        }
+
+        // ...and every "pending" with the attempt that failed and how many attempts there are
+        if (payload.Status == ChangeRequestStatuses.Pending && (payload.Attempt is null || payload.MaxAttempts is null))
+        {
+            _logger.LogError(
+                "Ignoring ServiceNow change request event for deployment {CdpDeploymentId}: status pending without attempt or maxAttempts",
+                payload.CdpDeploymentId);
+            return;
+        }
+
         var changeRequest = new ServiceNowChangeRequest
         {
             Status = payload.Status,

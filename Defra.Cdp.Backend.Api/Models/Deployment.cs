@@ -52,6 +52,10 @@ public class Deployment
     [BsonIgnoreIfNull]
     public ServiceNowChangeRequest? ServiceNowChangeRequest { get; set; }
 
+    // Worked out from ServiceNowChangeRequest when read, see ChangeRecords
+    [BsonIgnore]
+    public ChangeRecord? ChangeRecord { get; set; }
+
     // Audit data is not returned in the API
     [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
     public Audit? Audit { get; set; }
