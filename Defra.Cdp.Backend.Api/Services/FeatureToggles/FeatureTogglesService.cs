@@ -58,7 +58,9 @@ public class FeatureTogglesService(
             .Project(toggle => toggle.Url)
             .ToListAsync(cancellationToken);
 
-        return toggles.Any(url => requestPath.StartsWith(url, StringComparison.OrdinalIgnoreCase));
+        // A toggle without a URL is a plain on/off flag (e.g. the ServiceNow notice), never a page switch
+        return toggles.Any(url =>
+            !string.IsNullOrEmpty(url) && requestPath.StartsWith(url, StringComparison.OrdinalIgnoreCase));
 
     }
 
