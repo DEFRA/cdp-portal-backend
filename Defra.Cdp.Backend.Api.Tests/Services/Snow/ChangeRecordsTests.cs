@@ -60,6 +60,16 @@ public class ChangeRecordsTests
         Assert.False(changeRecord?.Retryable);
     }
 
+    [Fact]
+    public void ShowsAttemptOneOfThreeBeforeAnyReply()
+    {
+        var changeRecord = ChangeRecords.For(
+            CompletedDeployment(ChangeRequest(ChangeRequestStatuses.Requested)), Options, Now);
+
+        Assert.Equal(1, changeRecord?.Attempt);
+        Assert.Equal(3, changeRecord?.MaxAttempts);
+    }
+
     [Theory]
     [InlineData(1, 2)]
     [InlineData(2, 3)]
