@@ -8,9 +8,6 @@ namespace Defra.Cdp.Backend.Api.Services.Snow;
 // The one place that decides a deployment's Change Record, including when it has failed and can be retried
 public static class ChangeRecords
 {
-    // cdp-deployments-snow's default (SNOW_RETRY_MAX_ATTEMPTS); the first attempt's events don't say it yet
-    private const int MaxAttempts = 3;
-
     // Null when the deployment's environment has no change requests
     public static ChangeRecord? For(Deployment deployment, SnowOptions options, DateTime now)
     {
@@ -48,7 +45,7 @@ public static class ChangeRecords
         }
 
         // The request is on its way to GitHub, or nothing was recorded in time
-        return withinReplyWindow ? InProgress(1) : State(ChangeRecordStates.Failed);
+        return withinReplyWindow ? InProgress(1, options.MaxAttempts) : State(ChangeRecordStates.Failed);
     }
 
     private static ChangeRecord ForChangeRequest(
@@ -70,17 +67,18 @@ public static class ChangeRecords
             ChangeRequestStatuses.Failed => State(ChangeRecordStates.Failed),
             ChangeRequestStatuses.Requested or ChangeRequestStatuses.Pending when !withinReplyWindow =>
                 State(ChangeRecordStates.Failed),
-            ChangeRequestStatuses.Requested => InProgress(1),
+            ChangeRequestStatuses.Requested => InProgress(1, options.MaxAttempts),
             // Attempt is the one that just failed, so the next one is in progress
-            ChangeRequestStatuses.Pending => InProgress((changeRequest.Attempt ?? 0) + 1, changeRequest.MaxAttempts),
+            ChangeRequestStatuses.Pending => InProgress(
+                (changeRequest.Attempt ?? 0) + 1, changeRequest.MaxAttempts ?? options.MaxAttempts),
             _ => State(ChangeRecordStates.NotRequested)
         };
     }
 
     private static ChangeRecord State(string state) => new() { State = state };
 
-    private static ChangeRecord InProgress(int attempt, int? maxAttempts = null) => new()
+    private static ChangeRecord InProgress(int attempt, int maxAttempts) => new()
     {
-        State = ChangeRecordStates.InProgress, Attempt = attempt, MaxAttempts = maxAttempts ?? MaxAttempts
+        State = ChangeRecordStates.InProgress, Attempt = attempt, MaxAttempts = maxAttempts
     };
 }
