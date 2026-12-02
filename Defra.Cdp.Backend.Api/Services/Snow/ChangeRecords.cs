@@ -45,7 +45,7 @@ public static class ChangeRecords
         }
 
         // The request is on its way to GitHub, or nothing was recorded in time
-        return withinReplyWindow ? InProgress(1, null) : State(ChangeRecordStates.Failed);
+        return withinReplyWindow ? InProgress(1, options.MaxAttempts) : State(ChangeRecordStates.Failed);
     }
 
     private static ChangeRecord ForChangeRequest(
@@ -67,16 +67,17 @@ public static class ChangeRecords
             ChangeRequestStatuses.Failed => State(ChangeRecordStates.Failed),
             ChangeRequestStatuses.Requested or ChangeRequestStatuses.Pending when !withinReplyWindow =>
                 State(ChangeRecordStates.Failed),
-            ChangeRequestStatuses.Requested => InProgress(1, null),
+            ChangeRequestStatuses.Requested => InProgress(1, options.MaxAttempts),
             // Attempt is the one that just failed, so the next one is in progress
-            ChangeRequestStatuses.Pending => InProgress((changeRequest.Attempt ?? 0) + 1, changeRequest.MaxAttempts),
+            ChangeRequestStatuses.Pending => InProgress(
+                (changeRequest.Attempt ?? 0) + 1, changeRequest.MaxAttempts ?? options.MaxAttempts),
             _ => State(ChangeRecordStates.NotRequested)
         };
     }
 
     private static ChangeRecord State(string state) => new() { State = state };
 
-    private static ChangeRecord InProgress(int attempt, int? maxAttempts) => new()
+    private static ChangeRecord InProgress(int attempt, int maxAttempts) => new()
     {
         State = ChangeRecordStates.InProgress, Attempt = attempt, MaxAttempts = maxAttempts
     };
