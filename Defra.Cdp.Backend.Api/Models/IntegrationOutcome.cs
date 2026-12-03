@@ -12,10 +12,9 @@ public class IntegrationOutcome
     public ObjectId? Id { get; init; }
 
     public required string Integration { get; init; }
-    public required string Operation { get; init; }
     public required string Outcome { get; init; }
 
-    // What the call was for, e.g. a deployment ID, so failures can be counted per subject
+    // What the call was for, e.g. a service, so failures can be counted per subject
     public required string Subject { get; init; }
 
     public required string Environment { get; init; }

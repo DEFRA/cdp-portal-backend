@@ -2,34 +2,37 @@ using Defra.Cdp.Backend.Api.Models;
 
 namespace Defra.Cdp.Backend.Api.Services.Snow;
 
-public record ServiceNowState(string Status, DateTime? Since);
+public enum ServiceNowHealth
+{
+    Up,
+    Down,
+    Unknown
+}
+
+public record ServiceNowNotice(bool Show);
 
 public static class ServiceNowStatus
 {
     public const string Integration = "servicenow";
-    public const string Operation = "change-request";
+
+    public const string ManualToggleId = "servicenow-down";
+    public const string AutoDetectionToggleId = "servicenow-auto-detection";
+    public const string RefusedStage = "change_creation";
 
     public static readonly TimeSpan Lookback = TimeSpan.FromHours(6);
     public const int MinFailures = 3;
-    public const int MinDeployments = 2;
+    public const int MinServices = 2;
     public static readonly TimeSpan StaleAfter = TimeSpan.FromHours(3);
 
-    public const string Up = "up";
-    public const string Down = "down";
-    public const string Unknown = "unknown";
-
-    public static ServiceNowState Evaluate(IReadOnlyList<IntegrationOutcome> failures, DateTime now)
+    public static ServiceNowHealth Evaluate(IReadOnlyList<IntegrationOutcome> failures, DateTime now)
     {
-        var deployments = failures.Select(f => f.Subject).Distinct().Count();
-        if (failures.Count < MinFailures || deployments < MinDeployments)
+        var services = failures.Select(f => f.Subject).Distinct().Count();
+        if (failures.Count < MinFailures || services < MinServices)
         {
-            return new ServiceNowState(Up, null);
+            return ServiceNowHealth.Up;
         }
 
-        var since = failures.Min(f => f.At);
         var newest = failures.Max(f => f.At);
-        return now - newest > StaleAfter
-            ? new ServiceNowState(Unknown, since)
-            : new ServiceNowState(Down, since);
+        return now - newest > StaleAfter ? ServiceNowHealth.Unknown : ServiceNowHealth.Down;
     }
 }

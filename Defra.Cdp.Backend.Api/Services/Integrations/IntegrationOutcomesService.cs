@@ -31,12 +31,22 @@ public class IntegrationOutcomesService(IMongoDbClientFactory connectionFactory,
             new CreateIndexOptions { ExpireAfter = TimeSpan.FromHours(7) });
         var byIntegration = new CreateIndexModel<IntegrationOutcome>(
             builder.Ascending(o => o.Integration).Ascending(o => o.Environment).Descending(o => o.At));
-        return [expireAfterSevenHours, byIntegration];
+        var oncePerEvent = new CreateIndexModel<IntegrationOutcome>(
+            builder.Ascending(o => o.Integration).Ascending(o => o.Subject).Ascending(o => o.Outcome).Ascending(o => o.At),
+            new CreateIndexOptions { Unique = true });
+        return [expireAfterSevenHours, byIntegration, oncePerEvent];
     }
 
     public async Task Record(IntegrationOutcome outcome, CancellationToken ct)
     {
-        await Collection.InsertOneAsync(outcome, cancellationToken: ct);
+        try
+        {
+            await Collection.InsertOneAsync(outcome, cancellationToken: ct);
+        }
+        // SQS guarantees each message arrives at least once: don't count a redelivery twice
+        catch (MongoWriteException e) when (e.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+        }
     }
 
     public async Task<List<IntegrationOutcome>> FailuresSinceLastSuccess(

@@ -114,7 +114,7 @@ public class ServiceNowChangeRequestHandlerTests
         await _outcomes.Received(1).Record(
             Arg.Is<IntegrationOutcome>(o =>
                 o.Integration == "servicenow" && o.Outcome == IntegrationOutcomeKinds.Success &&
-                o.Subject == "deployment-123" && o.Environment == "prod"),
+                o.Subject == "tenant-backend" && o.Environment == "prod"),
             Arg.Any<CancellationToken>());
     }
 
@@ -128,6 +128,7 @@ public class ServiceNowChangeRequestHandlerTests
         await _outcomes.Received(1).Record(
             Arg.Is<IntegrationOutcome>(o =>
                 o.Outcome == IntegrationOutcomeKinds.Failure &&
+                o.At == new DateTime(2026, 11, 27, 15, 0, 0, DateTimeKind.Utc) &&
                 o.Environment == "prod"),
             Arg.Any<CancellationToken>());
     }
@@ -136,6 +137,18 @@ public class ServiceNowChangeRequestHandlerTests
     public async Task Should_record_nothing_for_an_unknown_deployment()
     {
         await CreateHandler().Handle(FailedAtCreationEvent, TestContext.Current.CancellationToken);
+
+        await _outcomes.DidNotReceiveWithAnyArgs().Record(default!, default);
+    }
+
+    [Fact]
+    public async Task Should_not_record_a_failure_from_before_ServiceNow_was_called()
+    {
+        DeploymentExists();
+
+        await CreateHandler().Handle(
+            FailedAtCreationEvent.Replace("\"change_creation\"", "\"unknown\""),
+            TestContext.Current.CancellationToken);
 
         await _outcomes.DidNotReceiveWithAnyArgs().Record(default!, default);
     }

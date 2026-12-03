@@ -72,27 +72,36 @@ public class ServiceNowChangeRequestHandler(
             return;
         }
 
-        await RecordOutcome(payload, cancellationToken);
+        await RecordOutcome(payload, workflowEvent.Timestamp, cancellationToken);
     }
 
     // Every attempt's result, so the portal can tell when ServiceNow itself is down
-    private async Task RecordOutcome(ServiceNowChangeRequestPayload payload, CancellationToken cancellationToken)
+    private async Task RecordOutcome(
+        ServiceNowChangeRequestPayload payload,
+        DateTime at,
+        CancellationToken cancellationToken)
     {
+        var succeeded = payload.Status == ChangeRequestStatuses.Created;
+
+        // A run that broke before calling ServiceNow (checkout, secrets) reports stage "unknown": not ServiceNow's fault
+        if (!succeeded && payload.FailureStage != ServiceNowStatus.RefusedStage)
+        {
+            return;
+        }
+
         var deployment = await deploymentsService.FindDeployment(payload.CdpDeploymentId, cancellationToken);
         if (deployment == null)
         {
             return;
         }
 
-        var succeeded = payload.Status == ChangeRequestStatuses.Created;
         await integrationOutcomesService.Record(new IntegrationOutcome
         {
             Integration = ServiceNowStatus.Integration,
-            Operation = ServiceNowStatus.Operation,
             Outcome = succeeded ? IntegrationOutcomeKinds.Success : IntegrationOutcomeKinds.Failure,
-            Subject = payload.CdpDeploymentId,
+            Subject = payload.Service,
             Environment = deployment.Environment,
-            At = DateTime.UtcNow
+            At = at
         }, cancellationToken);
     }
 }

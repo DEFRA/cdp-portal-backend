@@ -11,12 +11,11 @@ public class IntegrationOutcomesServiceTest(MongoContainerFixture fixture) : Ser
 {
     private static readonly DateTime Now = new(2026, 12, 2, 12, 0, 0, DateTimeKind.Utc);
 
-    private static IntegrationOutcome Outcome(string environment, string outcome, string deployment, int minutesAgo) => new()
+    private static IntegrationOutcome Outcome(string environment, string outcome, string service, int minutesAgo) => new()
     {
         Integration = ServiceNowStatus.Integration,
-        Operation = ServiceNowStatus.Operation,
         Outcome = outcome,
-        Subject = deployment,
+        Subject = service,
         Environment = environment,
         At = Now.AddMinutes(-minutesAgo)
     };
@@ -32,7 +31,7 @@ public class IntegrationOutcomesServiceTest(MongoContainerFixture fixture) : Ser
         return service;
     }
 
-    private static async Task<ServiceNowState> StatusOf(IntegrationOutcomesService service, string environment)
+    private static async Task<ServiceNowHealth> HealthOf(IntegrationOutcomesService service, string environment)
     {
         var failures = await service.FailuresSinceLastSuccess(ServiceNowStatus.Integration, environment,
             Now - ServiceNowStatus.Lookback, TestContext.Current.CancellationToken);
@@ -40,53 +39,64 @@ public class IntegrationOutcomesServiceTest(MongoContainerFixture fixture) : Ser
     }
 
     [Fact]
-    public async Task DownAfterFailuresFromSeveralDeployments()
+    public async Task DownAfterFailuresFromSeveralServices()
     {
         var service = await ServiceWith(
-            Outcome("prod", IntegrationOutcomeKinds.Success, "deployment-1", 200),
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-2", 140),
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-2", 110),
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-3", 105));
+            Outcome("prod", IntegrationOutcomeKinds.Success, "service-1", 200),
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-2", 140),
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-2", 110),
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-3", 105));
 
-        var status = await StatusOf(service, "prod");
+        var status = await HealthOf(service, "prod");
 
-        Assert.Equal(ServiceNowStatus.Down, status.Status);
-        Assert.Equal(Now.AddMinutes(-140), status.Since);
+        Assert.Equal(ServiceNowHealth.Down, status);
     }
 
     [Fact]
-    public async Task UpWhenOnlyOneDeploymentFails()
+    public async Task UpWhenOnlyOneServiceFails()
     {
         var service = await ServiceWith(
-            Outcome("prod", IntegrationOutcomeKinds.Success, "deployment-2", 200),
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-2", 140),
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-2", 110),
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-2", 105));
+            Outcome("prod", IntegrationOutcomeKinds.Success, "service-2", 200),
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-2", 140),
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-2", 110),
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-2", 105));
 
-        Assert.Equal(ServiceNowStatus.Up, (await StatusOf(service, "prod")).Status);
+        Assert.Equal(ServiceNowHealth.Up, (await HealthOf(service, "prod")));
     }
 
     [Fact]
     public async Task UpAgainAfterASuccess()
     {
         var service = await ServiceWith(
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-2", 140),
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-2", 110),
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-3", 105),
-            Outcome("prod", IntegrationOutcomeKinds.Success, "deployment-4", 30));
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-2", 140),
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-2", 110),
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-3", 105),
+            Outcome("prod", IntegrationOutcomeKinds.Success, "service-4", 30));
 
-        Assert.Equal(ServiceNowStatus.Up, (await StatusOf(service, "prod")).Status);
+        Assert.Equal(ServiceNowHealth.Up, (await HealthOf(service, "prod")));
     }
 
     [Fact]
     public async Task EachEnvironmentHasItsOwnStatus()
     {
         var service = await ServiceWith(
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-2", 140),
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-2", 110),
-            Outcome("prod", IntegrationOutcomeKinds.Failure, "deployment-3", 105));
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-2", 140),
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-2", 110),
+            Outcome("prod", IntegrationOutcomeKinds.Failure, "service-3", 105));
 
-        Assert.Equal(ServiceNowStatus.Down, (await StatusOf(service, "prod")).Status);
-        Assert.Equal(ServiceNowStatus.Up, (await StatusOf(service, "infra-dev")).Status);
+        Assert.Equal(ServiceNowHealth.Down, (await HealthOf(service, "prod")));
+        Assert.Equal(ServiceNowHealth.Up, (await HealthOf(service, "infra-dev")));
+    }
+
+    [Fact]
+    public async Task RedeliveredOutcomeCountsOnce()
+    {
+        var failure = Outcome("prod", IntegrationOutcomeKinds.Failure, "service-1", 30);
+        var service = await ServiceWith(failure, failure);
+
+        var failures = await service.FailuresSinceLastSuccess(ServiceNowStatus.Integration, "prod",
+            Now - ServiceNowStatus.Lookback, TestContext.Current.CancellationToken);
+
+        Assert.Single(failures);
     }
 }
