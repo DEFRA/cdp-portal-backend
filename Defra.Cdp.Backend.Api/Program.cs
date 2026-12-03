@@ -16,6 +16,7 @@ using Defra.Cdp.Backend.Api.Services.Entities;
 using Defra.Cdp.Backend.Api.Services.Entities.Model;
 using Defra.Cdp.Backend.Api.Services.EventHistory;
 using Defra.Cdp.Backend.Api.Services.FeatureToggles;
+using Defra.Cdp.Backend.Api.Services.Integrations;
 using Defra.Cdp.Backend.Api.Services.Github;
 using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.Github.Workflows;
@@ -267,6 +268,7 @@ builder.Services.AddSingleton<IDatabaseMigrationService, DatabaseMigrationServic
 builder.Services.AddSingleton<ITerminalService, TerminalService>();
 
 builder.Services.AddSingleton<IFeatureTogglesService, FeatureTogglesService>();
+builder.Services.AddSingleton<IIntegrationOutcomesService, IntegrationOutcomesService>();
 builder.Services.AddSingleton<IAuditService, AuditService>();
 builder.Services.AddSingleton<ICloudWatchMetricsService, CloudWatchMetricsService>();
 
@@ -346,6 +348,7 @@ app.MapAutoDeploymentTriggerEndpoint();
 app.MapAutoTestRunTriggerEndpoint();
 app.MapMigrationEndpoints();
 app.MapFeatureTogglesEndpoint();
+app.MapServiceNowEndpoint();
 app.MapShutteringEndpoint();
 app.MapTerminalEndpoint();
 app.MapDebugEndpoint();

@@ -2,12 +2,17 @@ using System.Text.Json;
 using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
 using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Model;
+using Defra.Cdp.Backend.Api.Services.Integrations;
+using Defra.Cdp.Backend.Api.Services.Snow;
 
 namespace Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Services;
 
 public interface IServiceNowChangeRequestService : IGithubWorkflowEventHandler;
 
-public class ServiceNowChangeRequestHandler(IDeploymentsService deploymentsService, ILoggerFactory loggerFactory)
+public class ServiceNowChangeRequestHandler(
+    IDeploymentsService deploymentsService,
+    IIntegrationOutcomesService integrationOutcomesService,
+    ILoggerFactory loggerFactory)
     : IServiceNowChangeRequestService
 {
     private readonly ILogger _logger =
@@ -64,6 +69,30 @@ public class ServiceNowChangeRequestHandler(IDeploymentsService deploymentsServi
             _logger.LogWarning(
                 "Deployment {CdpDeploymentId} not found for ServiceNow change request",
                 changeRequest.CdpDeploymentId);
+            return;
         }
+
+        await RecordOutcome(payload, cancellationToken);
+    }
+
+    // Every attempt's result, so the portal can tell when ServiceNow itself is down
+    private async Task RecordOutcome(ServiceNowChangeRequestPayload payload, CancellationToken cancellationToken)
+    {
+        var deployment = await deploymentsService.FindDeployment(payload.CdpDeploymentId, cancellationToken);
+        if (deployment == null)
+        {
+            return;
+        }
+
+        var succeeded = payload.Status == ChangeRequestStatuses.Created;
+        await integrationOutcomesService.Record(new IntegrationOutcome
+        {
+            Integration = ServiceNowStatus.Integration,
+            Operation = ServiceNowStatus.Operation,
+            Outcome = succeeded ? IntegrationOutcomeKinds.Success : IntegrationOutcomeKinds.Failure,
+            Subject = payload.CdpDeploymentId,
+            Environment = deployment.Environment,
+            At = DateTime.UtcNow
+        }, cancellationToken);
     }
 }
