@@ -75,7 +75,6 @@ public class ServiceNowChangeRequestHandler(
         await RecordOutcome(payload, workflowEvent.Timestamp, cancellationToken);
     }
 
-    // Every attempt's result, so the portal can tell when ServiceNow itself is down
     private async Task RecordOutcome(
         ServiceNowChangeRequestPayload payload,
         DateTime at,

@@ -46,6 +46,8 @@ public class IntegrationOutcomesService(IMongoDbClientFactory connectionFactory,
         // SQS guarantees each message arrives at least once: don't count a redelivery twice
         catch (MongoWriteException e) when (e.WriteError.Category == ServerErrorCategory.DuplicateKey)
         {
+            Logger.LogInformation("{Integration} {Outcome} for {Subject} at {At} already recorded, skipping redelivery",
+                outcome.Integration, outcome.Outcome, outcome.Subject, outcome.At);
         }
     }
 
