@@ -211,4 +211,30 @@ public class DeploymentStatusTests
 
         Assert.Equal(Pending, CalculateOverallStatus(running));
     }
+
+    [Fact]
+    public void TestOverallStatusWhenUndeployedServiceStillHasRunningInstance()
+    {
+        var undeployed = new Deployment
+        {
+            InstanceCount = 0,
+            Instances = new Dictionary<string, DeploymentInstanceStatus>
+            {
+                {"1", new (Stopped, DateTime.Now)}
+            }
+        };
+
+        var rolledBack = new Deployment
+        {
+            InstanceCount = 0,
+            Instances = new Dictionary<string, DeploymentInstanceStatus>
+            {
+                {"1", new (Running, DateTime.Now)}
+            },
+            LastDeploymentStatus = SERVICE_DEPLOYMENT_COMPLETED
+        };
+
+        Assert.Equal(Undeployed, CalculateOverallStatus(undeployed));
+        Assert.Equal(Running, CalculateOverallStatus(rolledBack));
+    }
 }
