@@ -560,6 +560,7 @@ public static class EntitiesEndpoint
     )
     {
         var importsBucket = $"cdp-{environment}-imports";
+        string[] ACCEPTED_FILE_EXTS = [".dump"];
         
         var entity = await entitiesService.GetEntity(name, ct);
         if (entity == null) return TypedResults.NotFound();
@@ -585,6 +586,10 @@ public static class EntitiesEndpoint
             if (uploadBucketResource == null)
             {
                 return TypedResults.BadRequest("Required payload missing: UploadBucketResource");
+            }
+
+            if (!ACCEPTED_FILE_EXTS.Contains(Path.GetExtension(path))) {
+                return TypedResults.BadRequest("Invalid file type");
             }
 
             var result = await bucketManagementService.StartBucketResourceMultipartUpload(importsBucket, basePath, path, uploadBucketResource.Size, user, ct);
