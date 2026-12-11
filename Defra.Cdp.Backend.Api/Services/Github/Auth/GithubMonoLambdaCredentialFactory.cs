@@ -1,0 +1,116 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Defra.Cdp.Backend.Api.Config;
+using Defra.Cdp.Backend.Api.Services.MonoLambda;
+using Defra.Cdp.Backend.Api.Utils;
+using Microsoft.Extensions.Options;
+
+namespace Defra.Cdp.Backend.Api.Services.Github.Auth;
+
+public class GithubMonoLambdaCredentialFactory(
+    IHttpClientFactory clientFactory,
+    IGitHubTokenClient tokenClient)
+    : IGithubCredentialFactory
+{
+    private readonly HttpClient _client = clientFactory.CreateClient("GitHubClient");
+    private DateTime _expiresAt;
+    private string? _cachedToken;
+
+    public async Task<string?> GetToken(CancellationToken cancellationToken = new())
+    {
+        if (_cachedToken != null && DateTimeOffset.Now > _expiresAt.Subtract(TimeSpan.FromSeconds(30)))
+        {
+            return _cachedToken;
+        }
+
+        var tokenResult = await tokenClient.GetToken(cancellationToken);
+        if (tokenResult is { IsSuccess: true, Response: not null })
+        {
+            _expiresAt = tokenResult.Response.ExpiresAt;
+            _cachedToken = tokenResult.Response.Token;
+            return _cachedToken;
+        }
+
+        throw new Exception(tokenResult.ErrorMessage);
+    }
+}
+
+public interface IGitHubTokenClient
+{
+    Task<ApiResult<MonoLambdaGitHubToken>> GetToken(CancellationToken cancellationToken);
+}
+
+public record MonoLambdaGitHubToken
+{
+    [JsonPropertyName("token")] public required string Token { get; init; }
+
+    [JsonPropertyName("expires_at")] public required DateTime ExpiresAt { get; init; }
+
+    [JsonPropertyName("repositories")] public List<string> Repositories { get; init; } = [];
+
+    [JsonPropertyName("permissions")] public List<string> Permissions { get; init; } = [];
+}
+
+public record MonoLambdaGitHubTokenRequest
+{
+    [JsonPropertyName("repositories")] public List<string> Repositories { get; init; } = [];
+}
+
+public class MonoLambdaGitHubTokenClient(
+    IOptions<MonoLambdaApiOptions> options,
+    IHttpClientFactory httpClientFactory,
+    ILogger<MonoLambdaGitHubToken> logger
+) : MonoLambdaApiClient(options, httpClientFactory.CreateClient("GitHubTokenClient")), IGitHubTokenClient
+{
+    public async Task<ApiResult<MonoLambdaGitHubToken>> GetToken(CancellationToken cancellationToken)
+    {
+        var path = "/github/token";
+        var (isSuccess, statusCode, responseBody) = await SendAsync(
+            HttpMethod.Post,
+            CdpEnvironments.Dev,
+            path,
+            new MonoLambdaGitHubTokenRequest(),
+            cancellationToken
+        );
+        if (!isSuccess)
+        {
+            logger.LogWarning(
+                "Get-github-token API returned {StatusCode}",
+                (int)statusCode
+            );
+            return ApiResult<MonoLambdaGitHubToken>.Failure(
+                statusCode,
+                ExtractErrorMessage(responseBody) ?? "Get-github-token request failed"
+            );
+        }
+
+        var resources = ParseResponseBody(responseBody, logger);
+        if (resources == null)
+        {
+            logger.LogWarning("Get-github-token API returned malformed success body");
+            return ApiResult<MonoLambdaGitHubToken>.Failure(HttpStatusCode.BadGateway,
+                "Get-github-token response was invalid");
+        }
+
+        return ApiResult<MonoLambdaGitHubToken>.Success(resources);
+    }
+
+    private static MonoLambdaGitHubToken? ParseResponseBody(string responseBody, ILogger<MonoLambdaGitHubToken> logger)
+    {
+        if (string.IsNullOrWhiteSpace(responseBody))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<MonoLambdaGitHubToken>(responseBody);
+        }
+        catch (JsonException exception)
+        {
+            logger.LogError(exception, "failed to parse playground response body");
+            return null;
+        }
+    }
+}

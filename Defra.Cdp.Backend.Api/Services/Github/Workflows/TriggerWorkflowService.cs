@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Defra.Cdp.Backend.Api.Services.Github.Auth;
 using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 
 namespace Defra.Cdp.Backend.Api.Services.Github.Workflows;
@@ -12,7 +13,7 @@ public interface ITriggerWorkflowService
 
 public class TriggerWorkflowService(
     IHttpClientFactory clientFactory,
-    IGithubCredentialAndConnectionFactory githubCredentialAndConnectionFactory,
+    IGithubCredentialFactory githubCredentialFactory,
     IConfiguration configuration,
     ILogger<TriggerWorkflowService> logger) : ITriggerWorkflowService
 {
@@ -30,7 +31,7 @@ public class TriggerWorkflowService(
         var jsonPayload = JsonSerializer.Serialize(payload);
         
         using var request = new HttpRequestMessage(HttpMethod.Post, url);
-        var token = await githubCredentialAndConnectionFactory.GetToken(cancellationToken);
+        var token = await githubCredentialFactory.GetToken(cancellationToken);
 
         request.Headers.Add("Authorization", $"Bearer {token}");
         request.Headers.Add("Accept", "application/vnd.github+json");

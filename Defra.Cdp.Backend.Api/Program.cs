@@ -18,6 +18,7 @@ using Defra.Cdp.Backend.Api.Services.EventHistory;
 using Defra.Cdp.Backend.Api.Services.FeatureToggles;
 using Defra.Cdp.Backend.Api.Services.Integrations;
 using Defra.Cdp.Backend.Api.Services.Github;
+using Defra.Cdp.Backend.Api.Services.Github.Auth;
 using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.Github.Workflows;
 using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents;
@@ -172,7 +173,8 @@ builder.Services.Configure<SnowOptions>(builder.Configuration.GetSection(SnowOpt
 builder.Services.AddAwsClients(builder.Configuration, builder.IsDevMode());
 
 // GitHub related services
-builder.Services.AddSingleton<IGithubCredentialAndConnectionFactory, GithubCredentialAndConnectionFactory>();
+builder.Services.AddGitHubAuth(builder.Configuration["Github:AuthStrategy"] ?? "app");
+
 builder.Services.AddSingleton<IGithubApiService, GithubApiService>();
 builder.Services.AddTransient<PopulateGithubRepositories>();
 builder.Services.AddTransient<RepositoryCreationPoller>();

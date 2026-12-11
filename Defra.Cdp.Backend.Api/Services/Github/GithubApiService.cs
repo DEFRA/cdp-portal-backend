@@ -1,5 +1,5 @@
 using System.Net;
-using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
+using Defra.Cdp.Backend.Api.Services.Github.Auth;
 
 namespace Defra.Cdp.Backend.Api.Services.Github;
 
@@ -11,7 +11,7 @@ public interface IGithubApiService
 
 public class GithubApiService(
     IHttpClientFactory clientFactory,
-    IGithubCredentialAndConnectionFactory githubCredentialAndConnectionFactory,
+    IGithubCredentialFactory githubCredentialFactory,
     IConfiguration configuration,
     ILogger<GithubApiService> logger) : IGithubApiService
 {
@@ -25,7 +25,7 @@ public class GithubApiService(
         var client = clientFactory.CreateClient("GitHubClient");
        
         using var request = new HttpRequestMessage(HttpMethod.Get, uriBuilder.Uri);
-        var token = await githubCredentialAndConnectionFactory.GetToken(cancellationToken);
+        var token = await githubCredentialFactory.GetToken(cancellationToken);
 
         request.Headers.Add("Authorization", $"Bearer {token}");
         request.Headers.Add("Accept", "application/vnd.github+json");
