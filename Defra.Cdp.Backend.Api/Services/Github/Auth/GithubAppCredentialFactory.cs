@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using GitHubJwt;
 
-namespace Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
+namespace Defra.Cdp.Backend.Api.Services.Github.Auth;
 
 public class Base64StringPrivateKeySource(string encodedPem) : IPrivateKeySource
 {
@@ -16,21 +16,8 @@ public class Base64StringPrivateKeySource(string encodedPem) : IPrivateKeySource
     }
 }
 
-public interface IGithubCredentialAndConnectionFactory
-{
-    Task<string?> GetToken(CancellationToken cancellationToken = new());
-}
-
-public class MockGithubCredentialAndConnectionFactory : IGithubCredentialAndConnectionFactory
-{
-    public Task<string?> GetToken(CancellationToken cancellationToken = new())
-    {
-        return Task.FromResult("local-token")!;
-    }
-}
-
-
-public class GithubCredentialAndConnectionFactory : IGithubCredentialAndConnectionFactory
+[Obsolete("Switching to mono-lambda token provider")]
+public class GithubAppCredentialFactory : IGithubCredentialFactory
 {
     private readonly int _appInstallationId;
     private readonly HttpClient _client;
@@ -41,7 +28,7 @@ public class GithubCredentialAndConnectionFactory : IGithubCredentialAndConnecti
     private string? _latestInstallationToken;
     private string _latestJwt = null!;
 
-    public GithubCredentialAndConnectionFactory(IHttpClientFactory clientFactory, IConfiguration configuration)
+    public GithubAppCredentialFactory(IHttpClientFactory clientFactory, IConfiguration configuration)
     {
         _client = clientFactory.CreateClient("GitHubClient");
         var encodedPem = configuration.GetValue<string>("Github:AppKey")!;

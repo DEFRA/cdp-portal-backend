@@ -5,6 +5,7 @@ using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Mongo;
 using Defra.Cdp.Backend.Api.Services.Entities;
 using Defra.Cdp.Backend.Api.Services.Entities.Model;
+using Defra.Cdp.Backend.Api.Services.Github.Auth;
 using Microsoft.AspNetCore.HeaderPropagation;
 using Microsoft.Extensions.Primitives;
 using Quartz;
@@ -20,7 +21,7 @@ public sealed class RepositoryCreationPoller(
     IEntitiesService entitiesService,
     IMongoLock mongoLock,
     IHttpClientFactory clientFactory,
-    IGithubCredentialAndConnectionFactory githubCredentialAndConnectionFactory,
+    IGithubCredentialFactory githubCredentialFactory,
     HeaderPropagationValues headerPropagationValues)
     : IJob
 {
@@ -113,7 +114,7 @@ public sealed class RepositoryCreationPoller(
         List<string> repos, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Fetching new creating repositories");
-        var token = await githubCredentialAndConnectionFactory.GetToken(cancellationToken);
+        var token = await githubCredentialFactory.GetToken(cancellationToken);
         if (token is null) throw new ArgumentNullException("token", "Installation token cannot be null");
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 

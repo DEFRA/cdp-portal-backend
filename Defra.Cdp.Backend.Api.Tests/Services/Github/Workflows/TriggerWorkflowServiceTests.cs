@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json.Serialization;
+using Defra.Cdp.Backend.Api.Services.Github.Auth;
 using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.Github.Workflows;
 using Microsoft.Extensions.Configuration;
@@ -71,7 +72,7 @@ public class TriggerWorkflowServiceTests
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
         httpClientFactory.CreateClient("GitHubClient").Returns(httpClient);
 
-        var credentials = Substitute.For<IGithubCredentialAndConnectionFactory>();
+        var credentials = Substitute.For<IGithubCredentialFactory>();
         credentials.GetToken(Arg.Any<CancellationToken>()).Returns("token");
 
         var config = new ConfigurationBuilder()

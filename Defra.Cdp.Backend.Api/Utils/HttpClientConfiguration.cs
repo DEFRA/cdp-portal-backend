@@ -16,7 +16,7 @@ public static class HttpClientConfiguration
         client.DefaultRequestHeaders.Accept.Clear();
         client.DefaultRequestHeaders.Add(
             "Accept", "application/vnd.github+json");
-        client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
+        client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2026-03-10");
         client.DefaultRequestHeaders.Add("User-Agent",
             "cdp-portal-backend"); // required by GitHub API or else you get 403
     }
