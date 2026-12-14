@@ -46,7 +46,7 @@ public class GithubAppCredentialFactory : IGithubCredentialFactory
         );
     }
 
-    public Task<string> GetCredentials(CancellationToken cancellationToken = new())
+    private Task<string> GetCredentials(CancellationToken cancellationToken = new())
     {
         if (DateTimeOffset.Now - _lastTokenGeneratedTime < TimeSpan.FromMinutes(10)) return Task.FromResult(_latestJwt);
 
@@ -79,5 +79,5 @@ public class GithubAppCredentialFactory : IGithubCredentialFactory
     }
 
     // We just want the installation token
-    private record AppInstallationResult([property: JsonPropertyName("token")] string Token);
+    sealed record AppInstallationResult([property: JsonPropertyName("token")] string Token);
 }

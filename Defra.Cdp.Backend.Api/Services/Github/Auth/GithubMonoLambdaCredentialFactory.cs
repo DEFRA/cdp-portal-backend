@@ -5,21 +5,21 @@ using Defra.Cdp.Backend.Api.Config;
 using Defra.Cdp.Backend.Api.Services.MonoLambda;
 using Defra.Cdp.Backend.Api.Utils;
 using Microsoft.Extensions.Options;
+using Environment = System.Environment;
 
 namespace Defra.Cdp.Backend.Api.Services.Github.Auth;
 
 public class GithubMonoLambdaCredentialFactory(
-    IHttpClientFactory clientFactory,
     IGitHubTokenClient tokenClient)
     : IGithubCredentialFactory
 {
-    private readonly HttpClient _client = clientFactory.CreateClient("GitHubClient");
     private DateTime _expiresAt;
     private string? _cachedToken;
 
     public async Task<string?> GetToken(CancellationToken cancellationToken = new())
     {
-        if (_cachedToken != null && DateTimeOffset.Now > _expiresAt.Subtract(TimeSpan.FromSeconds(30)))
+        
+        if (_cachedToken != null && _expiresAt.Subtract(TimeSpan.FromSeconds(30))> DateTimeOffset.Now)
         {
             return _cachedToken;
         }
@@ -60,15 +60,17 @@ public record MonoLambdaGitHubTokenRequest
 public class MonoLambdaGitHubTokenClient(
     IOptions<MonoLambdaApiOptions> options,
     IHttpClientFactory httpClientFactory,
-    ILogger<MonoLambdaGitHubToken> logger
+    ILogger<MonoLambdaGitHubTokenClient> logger
 ) : MonoLambdaApiClient(options, httpClientFactory.CreateClient("GitHubTokenClient")), IGitHubTokenClient
 {
     public async Task<ApiResult<MonoLambdaGitHubToken>> GetToken(CancellationToken cancellationToken)
     {
+        var cdpEnvironment = Environment.GetEnvironmentVariable("CDP_ENVIRONMENT") ?? CdpEnvironments.Management;
         var path = "/github/token";
+
         var (isSuccess, statusCode, responseBody) = await SendAsync(
             HttpMethod.Post,
-            CdpEnvironments.Dev,
+            cdpEnvironment,
             path,
             new MonoLambdaGitHubTokenRequest(),
             cancellationToken
@@ -96,7 +98,7 @@ public class MonoLambdaGitHubTokenClient(
         return ApiResult<MonoLambdaGitHubToken>.Success(resources);
     }
 
-    private static MonoLambdaGitHubToken? ParseResponseBody(string responseBody, ILogger<MonoLambdaGitHubToken> logger)
+    private static MonoLambdaGitHubToken? ParseResponseBody(string responseBody, ILogger<MonoLambdaGitHubTokenClient> logger)
     {
         if (string.IsNullOrWhiteSpace(responseBody))
         {
@@ -109,7 +111,7 @@ public class MonoLambdaGitHubTokenClient(
         }
         catch (JsonException exception)
         {
-            logger.LogError(exception, "failed to parse playground response body");
+            logger.LogError(exception, "failed to parse get-github-token response body");
             return null;
         }
     }

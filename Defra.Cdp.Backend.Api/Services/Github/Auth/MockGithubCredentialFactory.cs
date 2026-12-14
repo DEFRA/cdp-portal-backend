@@ -4,6 +4,6 @@ public class MockGithubCredentialFactory : IGithubCredentialFactory
 {
     public Task<string?> GetToken(CancellationToken cancellationToken = new())
     {
-        return Task.FromResult("local-token")!;
+        return Task.FromResult<string?>("local-token");
     }
 }
