@@ -30,4 +30,8 @@ public class ServiceNowChangeRequest
 
     [JsonIgnore]
     public int? MaxAttempts { get; set; }
+
+    // When the portal last sent the request to GitHub; the "no reply" cut-off counts from here
+    [JsonIgnore]
+    public DateTime? RequestedAt { get; set; }
 }

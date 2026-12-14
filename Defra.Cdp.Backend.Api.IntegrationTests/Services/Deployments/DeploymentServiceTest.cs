@@ -482,4 +482,96 @@ public class DeploymentServiceTest : ServiceTest
         Assert.Equivalent(services, filters.Services);
         Assert.Equivalent(users, filters.Users);
     }
+
+    [Fact]
+    public async Task WorkflowEventDoesNotClearRequestedAt()
+    {
+        var service = new DeploymentsService(_mongoFactory, Substitute.For<IEntitiesService>(),
+            _userServiceBackendClient, new NullLoggerFactory());
+        var deploymentId = await RegisterProdDeployment(service);
+        var requestedAt = new DateTime(2026, 11, 27, 10, 0, 0, DateTimeKind.Utc);
+
+        // The portal sends the request, then a workflow event (without requestedAt) reports attempt 1 failed
+        await service.UpdateServiceNowChangeRequest(new ServiceNowChangeRequest
+        {
+            CdpDeploymentId = deploymentId, Service = "test-backend", Status = "requested", RequestedAt = requestedAt
+        }, TestContext.Current.CancellationToken);
+        await service.UpdateServiceNowChangeRequest(new ServiceNowChangeRequest
+        {
+            CdpDeploymentId = deploymentId, Service = "test-backend", Status = "pending", Attempt = 1, MaxAttempts = 3
+        }, TestContext.Current.CancellationToken);
+
+        var changeRequest = (await service.FindDeployment(deploymentId, TestContext.Current.CancellationToken))!
+            .ServiceNowChangeRequest!;
+        Assert.Equal("pending", changeRequest.Status);
+        Assert.Equal(1, changeRequest.Attempt);
+        Assert.Equal(requestedAt, changeRequest.RequestedAt);
+    }
+
+    [Fact]
+    public async Task OnlyOneOfTwoRetryClaimsWins()
+    {
+        var service = new DeploymentsService(_mongoFactory, Substitute.For<IEntitiesService>(),
+            _userServiceBackendClient, new NullLoggerFactory());
+        var deploymentId = await RegisterProdDeployment(service);
+        await service.UpdateServiceNowChangeRequest(new ServiceNowChangeRequest
+        {
+            CdpDeploymentId = deploymentId,
+            Service = "test-backend",
+            Status = "failed",
+            RequestedAt = new DateTime(2026, 11, 27, 10, 0, 0, DateTimeKind.Utc)
+        }, TestContext.Current.CancellationToken);
+
+        // Both clicks read the deployment before either claims it
+        var seenByFirst = await service.FindDeployment(deploymentId, TestContext.Current.CancellationToken);
+        var seenBySecond = await service.FindDeployment(deploymentId, TestContext.Current.CancellationToken);
+        var now = new DateTime(2026, 11, 30, 10, 0, 0, DateTimeKind.Utc);
+
+        var first = await service.ClaimServiceNowChangeRequestRetry(seenByFirst!, now,
+            TestContext.Current.CancellationToken);
+        var second = await service.ClaimServiceNowChangeRequestRetry(seenBySecond!, now.AddSeconds(1),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(first);
+        Assert.False(second);
+        var changeRequest = (await service.FindDeployment(deploymentId, TestContext.Current.CancellationToken))!
+            .ServiceNowChangeRequest!;
+        Assert.Equal("requested", changeRequest.Status);
+        Assert.Equal(now, changeRequest.RequestedAt);
+    }
+
+    [Fact]
+    public async Task RetryClaimWorksBeforeAnyChangeRequestWasRecorded()
+    {
+        var service = new DeploymentsService(_mongoFactory, Substitute.For<IEntitiesService>(),
+            _userServiceBackendClient, new NullLoggerFactory());
+        var deploymentId = await RegisterProdDeployment(service);
+        var seen = await service.FindDeployment(deploymentId, TestContext.Current.CancellationToken);
+
+        var claimed = await service.ClaimServiceNowChangeRequestRetry(seen!, DateTime.UtcNow,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(claimed);
+        var changeRequest = (await service.FindDeployment(deploymentId, TestContext.Current.CancellationToken))!
+            .ServiceNowChangeRequest;
+        Assert.Equal("requested", changeRequest?.Status);
+    }
+
+    private static async Task<string> RegisterProdDeployment(DeploymentsService service)
+    {
+        var deploymentId = Guid.NewGuid().ToString();
+        await service.RegisterDeployment(Deployment.FromRequest(new RequestedDeployment
+        {
+            Cpu = "1024",
+            Memory = "1024",
+            ConfigVersion = "e5fa44f2b31c1fb553b6021e7360d07d5d91ff5e",
+            Environment = "prod",
+            DeploymentId = deploymentId,
+            InstanceCount = 1,
+            Service = "test-backend",
+            Version = "1.0.0",
+            User = new UserDetails { Id = "9999-9999-9999", DisplayName = "Test User" }
+        }), TestContext.Current.CancellationToken);
+        return deploymentId;
+    }
 }

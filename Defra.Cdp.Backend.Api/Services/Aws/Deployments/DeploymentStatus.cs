@@ -75,8 +75,8 @@ public class DeploymentStatus
 
     public static string CalculateOverallStatus(Deployment d)
     {
-        // Undeployments will never have any more events
-        if (d.InstanceCount == 0)
+        var hasLiveInstances = d.Instances.Values.Any(i => i.Status is Running or Pending);
+        if (d.InstanceCount == 0 && !hasLiveInstances)
         {
             return Undeployed;
         }

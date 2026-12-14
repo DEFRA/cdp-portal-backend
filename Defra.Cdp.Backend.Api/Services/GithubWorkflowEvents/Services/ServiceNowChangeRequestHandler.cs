@@ -2,12 +2,17 @@ using System.Text.Json;
 using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
 using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Model;
+using Defra.Cdp.Backend.Api.Services.Integrations;
+using Defra.Cdp.Backend.Api.Services.Snow;
 
 namespace Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Services;
 
 public interface IServiceNowChangeRequestService : IGithubWorkflowEventHandler;
 
-public class ServiceNowChangeRequestHandler(IDeploymentsService deploymentsService, ILoggerFactory loggerFactory)
+public class ServiceNowChangeRequestHandler(
+    IDeploymentsService deploymentsService,
+    IIntegrationOutcomesService integrationOutcomesService,
+    ILoggerFactory loggerFactory)
     : IServiceNowChangeRequestService
 {
     private readonly ILogger _logger =
@@ -25,6 +30,24 @@ public class ServiceNowChangeRequestHandler(IDeploymentsService deploymentsServi
         }
 
         var payload = workflowEvent.Payload;
+
+        // cdp-deployments-snow only reports "created" once ServiceNow returned a CHG number
+        if (payload.Status == ChangeRequestStatuses.Created && string.IsNullOrWhiteSpace(payload.ChangeRequestNumber))
+        {
+            _logger.LogError(
+                "Ignoring ServiceNow change request event for deployment {CdpDeploymentId}: status created without a change request number",
+                payload.CdpDeploymentId);
+            return;
+        }
+
+        // ...and every "pending" with the attempt that failed and how many attempts there are
+        if (payload.Status == ChangeRequestStatuses.Pending && (payload.Attempt is null || payload.MaxAttempts is null))
+        {
+            _logger.LogError(
+                "Ignoring ServiceNow change request event for deployment {CdpDeploymentId}: status pending without attempt or maxAttempts",
+                payload.CdpDeploymentId);
+            return;
+        }
 
         var changeRequest = new ServiceNowChangeRequest
         {
@@ -46,6 +69,38 @@ public class ServiceNowChangeRequestHandler(IDeploymentsService deploymentsServi
             _logger.LogWarning(
                 "Deployment {CdpDeploymentId} not found for ServiceNow change request",
                 changeRequest.CdpDeploymentId);
+            return;
         }
+
+        await RecordOutcome(payload, workflowEvent.Timestamp, cancellationToken);
+    }
+
+    private async Task RecordOutcome(
+        ServiceNowChangeRequestPayload payload,
+        DateTime at,
+        CancellationToken cancellationToken)
+    {
+        var succeeded = payload.Status == ChangeRequestStatuses.Created;
+
+        // A run that broke before calling ServiceNow (checkout, secrets) reports stage "unknown": not ServiceNow's fault
+        if (!succeeded && payload.FailureStage != ServiceNowStatus.RefusedStage)
+        {
+            return;
+        }
+
+        var deployment = await deploymentsService.FindDeployment(payload.CdpDeploymentId, cancellationToken);
+        if (deployment == null)
+        {
+            return;
+        }
+
+        await integrationOutcomesService.Record(new IntegrationOutcome
+        {
+            Integration = ServiceNowStatus.Integration,
+            Outcome = succeeded ? IntegrationOutcomeKinds.Success : IntegrationOutcomeKinds.Failure,
+            Subject = payload.Service,
+            Environment = deployment.Environment,
+            At = at
+        }, cancellationToken);
     }
 }
