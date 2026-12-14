@@ -34,7 +34,7 @@
     <PackageReference Include="Microsoft.AspNetCore.HeaderPropagation" Version="10.0.7" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11" />
     <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.0.725402" />
-    <PackageReference Include="Microsoft.Identity.Web" Version="4.9.0" />
+    <PackageReference Include="Microsoft.Identity.Web" Version="4.16.1" />
     <PackageReference Include="MongoDB.Driver" Version="3.8.1" />
     <PackageReference Include="MongoDB.Driver.Authentication.AWS" Version="3.8.1" />
     <PackageReference Include="Quartz" Version="3.13.0" />
