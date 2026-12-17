@@ -65,7 +65,7 @@ public class MonoLambdaGitHubTokenClient(
 {
     public async Task<ApiResult<MonoLambdaGitHubToken>> GetToken(CancellationToken cancellationToken)
     {
-        var cdpEnvironment = Environment.GetEnvironmentVariable("CDP_ENVIRONMENT") ?? CdpEnvironments.Management;
+        var cdpEnvironment = Environment.GetEnvironmentVariable("ENVIRONMENT") ?? CdpEnvironments.Management;
         var path = "/github/token";
 
         var (isSuccess, statusCode, responseBody) = await SendAsync(
