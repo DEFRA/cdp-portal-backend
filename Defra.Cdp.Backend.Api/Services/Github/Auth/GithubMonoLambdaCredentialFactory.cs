@@ -49,7 +49,7 @@ public record MonoLambdaGitHubToken
 
     [JsonPropertyName("repositories")] public List<string> Repositories { get; init; } = [];
 
-    [JsonPropertyName("permissions")] public List<string> Permissions { get; init; } = [];
+    [JsonPropertyName("permissions")] public Dictionary<string, string> Permissions { get; init; } = [];
 }
 
 public record MonoLambdaGitHubTokenRequest
