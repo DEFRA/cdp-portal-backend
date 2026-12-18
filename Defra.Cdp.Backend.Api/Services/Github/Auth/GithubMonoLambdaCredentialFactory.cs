@@ -88,7 +88,7 @@ public class MonoLambdaGitHubTokenClient(
                 ExtractErrorMessage(responseBody) ?? "Get-github-token request failed"
             );
         }
-        logger.LogInformation("git github token response code {StatusCode}", statusCode);
+
         var resources = ParseResponseBody(responseBody, logger);
         if (resources == null)
         {
@@ -115,15 +115,6 @@ public class MonoLambdaGitHubTokenClient(
         catch (JsonException exception)
         {
             logger.LogError(exception, "failed to parse get-github-token response body");
-            if (!responseBody.Contains("token"))
-            {
-                // temp: remove before merge
-                logger.LogError("failed get-github-token body: {Body}", responseBody);
-            }
-            else
-            {
-                logger.LogError("failed get-github-token body, contains token {Redacted}", Regex.Replace(responseBody, "ghs.+\"", "REDACTED"));
-            }
             return null;
         }
     }
