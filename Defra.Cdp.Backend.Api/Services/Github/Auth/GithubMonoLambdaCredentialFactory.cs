@@ -42,6 +42,11 @@ public interface IGitHubTokenClient
     Task<ApiResult<MonoLambdaGitHubToken>> GetToken(CancellationToken cancellationToken);
 }
 
+public record MonoLambdaGitHubTokenBody
+{
+    [JsonPropertyName("body")] public required MonoLambdaGitHubToken Body { get; init; }
+}
+
 public record MonoLambdaGitHubToken
 {
     [JsonPropertyName("token")] public required string Token { get; init; }
@@ -108,7 +113,8 @@ public class MonoLambdaGitHubTokenClient(
 
         try
         {
-            return JsonSerializer.Deserialize<MonoLambdaGitHubToken>(responseBody);
+            var token = JsonSerializer.Deserialize<MonoLambdaGitHubTokenBody>(responseBody);
+            return token?.Body;
         }
         catch (JsonException exception)
         {
