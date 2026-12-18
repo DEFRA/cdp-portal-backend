@@ -52,10 +52,6 @@ public record MonoLambdaGitHubToken
     [JsonPropertyName("token")] public required string Token { get; init; }
 
     [JsonPropertyName("expires_at")] public required DateTime ExpiresAt { get; init; }
-
-    [JsonPropertyName("repositories")] public List<string> Repositories { get; init; } = [];
-
-    [JsonPropertyName("permissions")] public Dictionary<string, string> Permissions { get; init; } = [];
 }
 
 public record MonoLambdaGitHubTokenRequest
