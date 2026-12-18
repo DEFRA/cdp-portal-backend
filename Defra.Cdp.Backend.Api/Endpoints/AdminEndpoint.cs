@@ -1,5 +1,6 @@
 using Defra.Cdp.Backend.Api.Services.Create;
 using Defra.Cdp.Backend.Api.Services.Entities;
+using Defra.Cdp.Backend.Api.Services.Github.Auth;
 using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.MonoLambda.Models;
 using Defra.Cdp.Backend.Api.Services.Sboms;
@@ -20,6 +21,7 @@ public static class AdminEndpoint
         app.MapGet("/admin/auth-test/is-tenant", AuthTest).RequireAuthorization(AuthPolicies.IsTenant);
         app.MapGet("/admin/auth-test/is-owner/{entity}", AuthOwnerTest).RequireOwnership("entity");
         app.MapGet("/admin/resource-update", UpdateRequestStatus);
+        app.MapGet("/admin/github", RequestGithubToken);
     }
 
     /// <summary>
@@ -67,6 +69,13 @@ public static class AdminEndpoint
     private static async Task<Ok> UpdateRequestStatus(IResourceRequestService resourceRequestService, CancellationToken ct)
     {
         await resourceRequestService.UpdateCompleted(ct);
+        return TypedResults.Ok();
+    }
+    
+    private static async Task<Ok> RequestGithubToken(IGitHubTokenClient tokenClient, ILogger<IGitHubTokenClient> logger, CancellationToken ct)
+    {
+        var token = await tokenClient.GetToken(ct);
+        logger.LogInformation("Tested GetToken {Status}, expires: {ExpiresAt}", token.StatusCode, token.Response?.ExpiresAt);
         return TypedResults.Ok();
     }
 }
