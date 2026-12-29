@@ -355,7 +355,6 @@ app.MapShutteringEndpoint();
 app.MapTerminalEndpoint();
 app.MapDebugEndpoint();
 app.MapAuditEndpoint();
-app.MapSchedulesEndpoint();
 app.MapNotificationEndpoints();
 app.MapResourcesEndpoint();
 
