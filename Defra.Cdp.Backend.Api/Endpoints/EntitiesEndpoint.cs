@@ -37,11 +37,11 @@ public static class EntitiesEndpoint
         app.MapPost("/entities/{name}/tags", TagEntity);
         app.MapDelete("/entities/{name}/tags", UntagEntity);
 
-        app.MapPost("/entities/{name}/schedules", CreateSchedule);
+        app.MapPost("/entities/{name}/schedules", CreateSchedule).RequireOwnership("name");
         app.MapGet("/entities/{name}/schedules", GetSchedules);
         app.MapGet("/entities/{name}/schedules/{scheduleId}", GetSchedule);
-        app.MapPatch("/entities/{name}/schedules/{scheduleId}", UpdateSchedule);
-        app.MapDelete("/entities/{name}/schedules/{scheduleId}", DeleteSchedule);
+        app.MapPatch("/entities/{name}/schedules/{scheduleId}", UpdateSchedule).RequireOwnership("name");
+        app.MapDelete("/entities/{name}/schedules/{scheduleId}", DeleteSchedule).RequireOwnership("name");
 
         app.MapGet("/entities/{name}/resources", GetEntityResources);
         app.MapGet("/entities/{name}/resources/{environment}", GetEntityResourcesForEnv);
@@ -139,7 +139,7 @@ public static class EntitiesEndpoint
         [FromServices] ISchedulerService schedulerService,
         [FromRoute] string name,
         [FromBody] EntityScheduleRequest scheduleRequest,
-        [FromHeader(Name = "Authorization")] string? bearerToken,
+        HttpContext httpContext,
         CancellationToken ct)
     {
         var context = new ValidationContext(scheduleRequest.Config);
@@ -152,8 +152,8 @@ public static class EntitiesEndpoint
             return TypedResults.BadRequest(results.Select(r => r.ErrorMessage).ToList());
         }
 
-        var user = ExtractedUserDetails(bearerToken);
-
+        
+        var user = UserDetailsExtractor.UserDetailsFrom(httpContext.User);
         if (user == null)
         {
             return TypedResults.Unauthorized();
@@ -193,7 +193,7 @@ public static class EntitiesEndpoint
         [FromRoute] string name,
         [FromRoute] string scheduleId,
         [FromBody] EntityScheduleRequest scheduleRequest,
-        [FromHeader(Name = "Authorization")] string? bearerToken,
+        HttpContext httpContext,
         CancellationToken ct)
     {
         var context = new ValidationContext(scheduleRequest.Config);
@@ -205,16 +205,14 @@ public static class EntitiesEndpoint
         {
             return TypedResults.BadRequest(results.Select(r => r.ErrorMessage).ToList());
         }
-
-        var user = ExtractedUserDetails(bearerToken);
-
+        
+        var user = UserDetailsExtractor.UserDetailsFrom(httpContext.User);
         if (user == null)
         {
             return TypedResults.Unauthorized();
         }
-
+        
         var entity = await entitiesService.GetEntity(name, ct);
-
         if (entity == null)
         {
             return TypedResults.NotFound("Entity not found");
@@ -248,28 +246,7 @@ public static class EntitiesEndpoint
 
         return TypedResults.Ok(updatedSchedule);
     }
-
-    // temporary until we play auth ticket 
-    private static UserDetails? ExtractedUserDetails(string? bearerToken)
-    {
-        if (string.IsNullOrEmpty(bearerToken) || !bearerToken.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        var token = bearerToken["Bearer ".Length..].Trim();
-        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
-
-        var oid = jwt.Claims.FirstOrDefault(c => c.Type == "oid")?.Value;
-        var name = jwt.Claims.FirstOrDefault(c => c.Type == "name")?.Value;
-        if (string.IsNullOrEmpty(oid) || string.IsNullOrEmpty(name))
-        {
-            return null;
-        }
-
-        return new UserDetails { Id = oid, DisplayName = name };
-    }
-
+    
     private static async Task<Results<NotFound, Ok<List<MongoSchedule>>>> GetSchedules(
         [FromServices] IEntitiesService entitiesService,
         [FromServices] ISchedulerService schedulerService,
