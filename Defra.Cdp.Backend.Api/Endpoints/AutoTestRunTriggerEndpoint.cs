@@ -1,5 +1,5 @@
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.AutoTestRunTriggers;
+using Defra.Cdp.Backend.Api.Services.AutoTestRunTriggers.Models;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 

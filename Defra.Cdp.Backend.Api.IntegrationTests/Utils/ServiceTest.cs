@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Defra.Cdp.Backend.Api.IntegrationTests.Mongo;
-using Defra.Cdp.Backend.Api.Models;
+using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Model;
 
 namespace Defra.Cdp.Backend.Api.IntegrationTests.Utils;
 

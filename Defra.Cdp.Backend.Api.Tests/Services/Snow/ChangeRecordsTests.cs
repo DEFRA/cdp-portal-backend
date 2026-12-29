@@ -1,7 +1,8 @@
 using Defra.Cdp.Backend.Api.Config;
-using Defra.Cdp.Backend.Api.Models;
+using Defra.Cdp.Backend.Api.Services.Deployments.Models;
 using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Model;
 using Defra.Cdp.Backend.Api.Services.Snow;
+using Defra.Cdp.Backend.Api.Services.Snow.Models;
 
 namespace Defra.Cdp.Backend.Api.Tests.Services.Snow;
 

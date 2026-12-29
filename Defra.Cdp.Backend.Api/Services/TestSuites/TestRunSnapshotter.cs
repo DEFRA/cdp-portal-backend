@@ -1,7 +1,7 @@
 using Defra.Cdp.Backend.Api.Config;
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.MonoLambda;
 using Defra.Cdp.Backend.Api.Services.MonoLambda.Triggers;
+using Defra.Cdp.Backend.Api.Services.TestSuites.Models;
 using Microsoft.Extensions.Options;
 
 namespace Defra.Cdp.Backend.Api.Services.TestSuites;

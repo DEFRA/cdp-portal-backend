@@ -1,6 +1,7 @@
 using System.Text.Json;
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Aws.Deployments;
+using Defra.Cdp.Backend.Api.Services.Aws.Models;
+using Defra.Cdp.Backend.Api.Services.TestSuites.Models;
 
 namespace Defra.Cdp.Backend.Api.Tests.Services.Aws.Deployments;
 

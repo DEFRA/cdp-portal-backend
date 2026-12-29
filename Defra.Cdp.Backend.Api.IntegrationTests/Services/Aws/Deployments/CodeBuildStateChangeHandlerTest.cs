@@ -1,8 +1,9 @@
 using Defra.Cdp.Backend.Api.IntegrationTests.Mongo;
 using Defra.Cdp.Backend.Api.IntegrationTests.Utils;
-using Defra.Cdp.Backend.Api.Models;
 
+using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Aws.Deployments;
+using Defra.Cdp.Backend.Api.Services.Aws.Models;
 using Defra.Cdp.Backend.Api.Services.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
 using File = System.IO.File;

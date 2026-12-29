@@ -1,6 +1,6 @@
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.MonoLambda.Models;
 using Defra.Cdp.Backend.Api.Services.Shuttering;
+using Defra.Cdp.Backend.Api.Services.Shuttering.Models;
 
 namespace Defra.Cdp.Backend.Api.Tests.Services.Shuttering;
 

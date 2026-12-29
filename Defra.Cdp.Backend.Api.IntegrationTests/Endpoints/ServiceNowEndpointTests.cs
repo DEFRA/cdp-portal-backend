@@ -1,8 +1,8 @@
 using System.Net.Http.Json;
 using Defra.Cdp.Backend.Api.Endpoints;
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.FeatureToggles;
 using Defra.Cdp.Backend.Api.Services.Integrations;
+using Defra.Cdp.Backend.Api.Services.Integrations.Models;
 using Defra.Cdp.Backend.Api.Services.Snow;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;

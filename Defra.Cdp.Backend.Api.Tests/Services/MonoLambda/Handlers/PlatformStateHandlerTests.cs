@@ -6,6 +6,7 @@ using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.MonoLambda.Handlers;
 using Defra.Cdp.Backend.Api.Services.MonoLambda.Models;
 using Defra.Cdp.Backend.Api.Services.Sboms;
+using Defra.Cdp.Backend.Api.Utils.Clients;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 

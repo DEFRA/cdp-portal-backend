@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Defra.Cdp.Backend.Api.Models;
+using Defra.Cdp.Backend.Api.Services.Deployments.Models;
+using Defra.Cdp.Backend.Api.Services.TestSuites.Models;
 
 namespace Defra.Cdp.Backend.Api.Utils.Clients;
 

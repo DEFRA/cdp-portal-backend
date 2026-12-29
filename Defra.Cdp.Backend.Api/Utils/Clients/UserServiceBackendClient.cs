@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Defra.Cdp.Backend.Api.Models;
 
-namespace Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
+namespace Defra.Cdp.Backend.Api.Utils.Clients;
 
 public interface IUserServiceBackendClient
 {

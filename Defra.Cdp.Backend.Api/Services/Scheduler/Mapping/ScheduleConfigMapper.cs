@@ -1,4 +1,3 @@
-using Defra.Cdp.Backend.Api.Models.Schedules;
 using Defra.Cdp.Backend.Api.Services.Scheduler.Model;
 
 namespace Defra.Cdp.Backend.Api.Services.Scheduler.Mapping;
