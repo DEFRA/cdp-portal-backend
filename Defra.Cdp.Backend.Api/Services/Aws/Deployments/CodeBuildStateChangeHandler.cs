@@ -1,4 +1,4 @@
-using Defra.Cdp.Backend.Api.Models;
+using Defra.Cdp.Backend.Api.Services.Aws.Models;
 using Defra.Cdp.Backend.Api.Services.Migrations;
 
 namespace Defra.Cdp.Backend.Api.Services.Aws.Deployments;

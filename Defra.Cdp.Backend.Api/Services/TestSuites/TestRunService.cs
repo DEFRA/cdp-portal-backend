@@ -3,6 +3,7 @@ using Defra.Cdp.Backend.Api.Mongo;
 using Defra.Cdp.Backend.Api.Services.AutoTestRunTriggers;
 using Defra.Cdp.Backend.Api.Services.Aws;
 using Defra.Cdp.Backend.Api.Services.Scheduler.TestSuiteDeployment;
+using Defra.Cdp.Backend.Api.Services.TestSuites.Models;
 using Defra.Cdp.Backend.Api.Services.Usage;
 using MongoDB.Bson;
 using MongoDB.Driver;

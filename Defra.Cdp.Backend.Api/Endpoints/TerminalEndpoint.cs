@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Audit;
 using Defra.Cdp.Backend.Api.Services.Terminal;
 using Microsoft.AspNetCore.Http.HttpResults;

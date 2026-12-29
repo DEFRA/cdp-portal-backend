@@ -1,6 +1,6 @@
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Mongo;
 using Defra.Cdp.Backend.Api.Services.Aws;
+using Defra.Cdp.Backend.Api.Services.TenantArtifacts.Models;
 using Defra.Cdp.Backend.Api.Services.Usage;
 using Defra.Cdp.Backend.Api.Utils;
 using MongoDB.Driver;

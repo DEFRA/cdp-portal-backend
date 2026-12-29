@@ -1,4 +1,4 @@
-using Defra.Cdp.Backend.Api.Models;
+using Defra.Cdp.Backend.Api.Services.TenantArtifacts.Models;
 using Defra.Cdp.Backend.Api.Utils;
 
 namespace Defra.Cdp.Backend.Api.Tests.Models;

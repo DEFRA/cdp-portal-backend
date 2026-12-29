@@ -7,6 +7,7 @@ using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.MonoLambda.Models;
 using Defra.Cdp.Backend.Api.Services.Sboms;
 using Defra.Cdp.Backend.Api.Utils;
+using Defra.Cdp.Backend.Api.Utils.Clients;
 using JsonException = System.Text.Json.JsonException;
 
 namespace Defra.Cdp.Backend.Api.Services.MonoLambda.Handlers;

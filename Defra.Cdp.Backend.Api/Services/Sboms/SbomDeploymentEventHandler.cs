@@ -1,5 +1,5 @@
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Aws;
+using Defra.Cdp.Backend.Api.Services.Aws.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
 
 namespace Defra.Cdp.Backend.Api.Services.Sboms;

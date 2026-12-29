@@ -1,9 +1,10 @@
 using System.Text.Json;
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
 using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Model;
 using Defra.Cdp.Backend.Api.Services.Integrations;
+using Defra.Cdp.Backend.Api.Services.Integrations.Models;
 using Defra.Cdp.Backend.Api.Services.Snow;
+using Defra.Cdp.Backend.Api.Services.Snow.Models;
 
 namespace Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Services;
 

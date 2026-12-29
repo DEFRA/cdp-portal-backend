@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.MonoLambda.Handlers;
 using Defra.Cdp.Backend.Api.Services.TestSuites;
+using Defra.Cdp.Backend.Api.Services.TestSuites.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 

@@ -1,7 +1,7 @@
 using Defra.Cdp.Backend.Api.IntegrationTests.Mongo;
 using Defra.Cdp.Backend.Api.IntegrationTests.Utils;
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Integrations;
+using Defra.Cdp.Backend.Api.Services.Integrations.Models;
 using Defra.Cdp.Backend.Api.Services.Snow;
 using Microsoft.Extensions.Logging.Abstractions;
 

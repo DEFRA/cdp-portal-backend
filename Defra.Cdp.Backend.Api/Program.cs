@@ -1,6 +1,5 @@
 using Defra.Cdp.Backend.Api.Config;
 using Defra.Cdp.Backend.Api.Endpoints;
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Mongo;
 using Defra.Cdp.Backend.Api.Scheduler;
 using Defra.Cdp.Backend.Api.Services.Audit;
@@ -35,6 +34,7 @@ using Defra.Cdp.Backend.Api.Services.Scheduler.Model;
 using Defra.Cdp.Backend.Api.Services.Scheduler.TestSuiteDeployment;
 using Defra.Cdp.Backend.Api.Services.Secrets;
 using Defra.Cdp.Backend.Api.Services.Shuttering;
+using Defra.Cdp.Backend.Api.Services.Shuttering.Models;
 using Defra.Cdp.Backend.Api.Services.Snow;
 using Defra.Cdp.Backend.Api.Services.Teams;
 using Defra.Cdp.Backend.Api.Services.TenantArtifacts;
@@ -58,8 +58,6 @@ using Serilog;
 using Type = Defra.Cdp.Backend.Api.Services.Entities.Model.Type;
 
 //-------- Configure the WebApplication builder------------------//
-
-Console.WriteLine("Testing that logs work when starting");
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -162,9 +160,6 @@ builder.Services.Configure<MonoLambdaApiOptions>(
     builder.Configuration.GetSection(MonoLambdaApiOptions.Prefix));
 builder.Services.Configure<GithubWorkflowEventListenerOptions>(
     builder.Configuration.GetSection(GithubWorkflowEventListenerOptions.Prefix));
-builder.Services.Configure<PlatformEventListenerOptions>(
-    builder.Configuration.GetSection(PlatformEventListenerOptions.Prefix));
-builder.Services.Configure<DeployablesClientOptions>(builder.Configuration.GetSection(DeployablesClientOptions.Prefix));
 builder.Services.Configure<CloudWatchMetricsOptions>(builder.Configuration.GetSection(CloudWatchMetricsOptions.Prefix));
 builder.Services.Configure<TestRunnerOptions>(builder.Configuration.GetSection(TestRunnerOptions.Prefix));
 builder.Services.Configure<SnowOptions>(builder.Configuration.GetSection(SnowOptions.Prefix));

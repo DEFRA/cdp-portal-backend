@@ -1,4 +1,4 @@
-using Defra.Cdp.Backend.Api.Models;
+using Defra.Cdp.Backend.Api.Services.Integrations.Models;
 
 namespace Defra.Cdp.Backend.Api.Services.Snow;
 

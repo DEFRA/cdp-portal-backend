@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Secrets;
 using Defra.Cdp.Backend.Api.Services.Secrets.events;
+using Defra.Cdp.Backend.Api.Services.Secrets.Models;
 
 namespace Defra.Cdp.Backend.Api.Services.MonoLambda.Handlers;
 

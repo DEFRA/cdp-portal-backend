@@ -58,7 +58,6 @@
 
   <ItemGroup>
     <Folder Include="Services\MonoLambda\Clients\" />
-    <Folder Include="Services\TestSuites\Models\" />
     <Folder Include="_lukasz_docs\example\" />
   </ItemGroup>
 

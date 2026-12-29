@@ -1,7 +1,9 @@
-using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
+using Defra.Cdp.Backend.Api.Services.Deployments.Models;
 using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Services;
 using Defra.Cdp.Backend.Api.Services.Integrations;
+using Defra.Cdp.Backend.Api.Services.Integrations.Models;
+using Defra.Cdp.Backend.Api.Services.Snow.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 

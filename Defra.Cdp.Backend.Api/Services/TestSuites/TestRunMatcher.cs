@@ -1,4 +1,4 @@
-using Defra.Cdp.Backend.Api.Models;
+using Defra.Cdp.Backend.Api.Services.TestSuites.Models;
 using MongoDB.Driver;
 
 namespace Defra.Cdp.Backend.Api.Services.TestSuites;
