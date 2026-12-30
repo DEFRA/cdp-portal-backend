@@ -16,7 +16,7 @@ public class EcrEventsService(IMongoDbClientFactory connectionFactory, ILoggerFa
 
     public async Task SaveMessage(string id, string body, CancellationToken cancellationToken)
     {
-        await Collection.InsertOneAsync(new EcrEventCopy(id, new DateTimeOffset(), body),
+        await Collection.InsertOneAsync(new EcrEventCopy(id, DateTimeOffset.UtcNow, body),
             cancellationToken: cancellationToken);
     }
 

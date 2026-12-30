@@ -44,10 +44,12 @@ public class TestRunService(IMongoDbClientFactory connectionFactory, ILoggerFact
     protected override List<CreateIndexModel<TestRun>> DefineIndexes(IndexKeysDefinitionBuilder<TestRun> builder)
     {
         var runIdIndex = new CreateIndexModel<TestRun>(builder.Ascending(t => t.RunId));
-        var suiteIndex = new CreateIndexModel<TestRun>(builder.Ascending(t => t.TestSuite));
+        var suiteAndCreatedIndex = new CreateIndexModel<TestRun>(
+            builder.Ascending(t => t.TestSuite).Descending(t => t.Created));
+        var createdIndex = new CreateIndexModel<TestRun>(builder.Descending(t => t.Created));
         var arnIndex = new CreateIndexModel<TestRun>(builder.Ascending(t => t.TaskArn));
 
-        return [runIdIndex, suiteIndex, arnIndex];
+        return [runIdIndex, suiteAndCreatedIndex, createdIndex, arnIndex];
     }
 
     public async Task<TestRun?> FindTestRun(string runId, CancellationToken ct)

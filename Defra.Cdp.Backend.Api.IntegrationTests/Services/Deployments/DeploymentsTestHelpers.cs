@@ -40,6 +40,7 @@ public static class DeploymentsTestHelpers
             Audit = null,
             Created = date,
             Environment = env,
+            Service = service,
             InstanceCount = 1,
             User = user,
             Secrets = new TenantSecretKeys(),

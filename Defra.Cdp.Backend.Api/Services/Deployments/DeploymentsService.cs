@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Mongo;
 using Defra.Cdp.Backend.Api.Services.AutoDeploymentTriggers;
@@ -112,7 +113,15 @@ public class DeploymentsService(
         ));
         var service = new CreateIndexModel<Deployment>(builder.Ascending(d => d.Service));
 
-        return [created, updated, lambdaId, cdpDeploymentId, envServiceVersion, service];
+        var statusUpdated = new CreateIndexModel<Deployment>(
+            builder.Ascending(d => d.Status).Descending(d => d.Updated));
+        var taskDefinitionArn = new CreateIndexModel<Deployment>(
+            builder.Ascending(d => d.TaskDefinitionArn).Descending(d => d.Created));
+
+        return
+        [
+            created, updated, lambdaId, cdpDeploymentId, envServiceVersion, service, statusUpdated, taskDefinitionArn
+        ];
     }
 
     public async Task RegisterDeployment(Deployment deployment, CancellationToken ct)
@@ -614,6 +623,14 @@ public record DeploymentMatchers(
     string? To = null
 )
 {
+    /// <summary>
+    /// False when From or To is set but isn't a date, in which case Filter() throws.
+    /// </summary>
+    public bool HasValidDates() => IsBlankOrDate(From) && IsBlankOrDate(To);
+
+    private static bool IsBlankOrDate(string? value) =>
+        string.IsNullOrWhiteSpace(value) || DateTime.TryParse(value, out _);
+
     public FilterDefinition<Deployment> Filter()
     {
         var builder = Builders<Deployment>.Filter;
@@ -626,7 +643,7 @@ public record DeploymentMatchers(
 
         if (!string.IsNullOrWhiteSpace(Service))
         {
-            filter &= builder.Regex(d => d.Service, new BsonRegularExpression(Service, "i"));
+            filter &= builder.Regex(d => d.Service, new BsonRegularExpression(Regex.Escape(Service), "i"));
         }
 
         if (!string.IsNullOrWhiteSpace(Environment))
@@ -684,7 +701,7 @@ public record DeploymentMatchers(
 
         if (!string.IsNullOrWhiteSpace(Service))
         {
-            filter &= builder.Regex(d => d.Service, new BsonRegularExpression(Service, "i"));
+            filter &= builder.Regex(d => d.Service, new BsonRegularExpression(Regex.Escape(Service), "i"));
         }
 
         if (!string.IsNullOrWhiteSpace(Environment))

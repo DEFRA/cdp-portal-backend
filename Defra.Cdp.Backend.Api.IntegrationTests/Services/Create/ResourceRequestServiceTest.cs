@@ -26,6 +26,16 @@ public class ResourceRequestServiceTest(MongoContainerFixture fixture) : MongoTe
     };
 
     [Fact]
+    public async Task Should_not_find_a_request_when_the_id_is_malformed()
+    {
+        var mongoFactory = CreateMongoDbClientFactory();
+        var service = new ResourceRequestService(mongoFactory, new NullLoggerFactory(),
+            new EntityResourceService(mongoFactory, new NullLoggerFactory()));
+
+        Assert.Null(await service.FindById("not-an-object-id", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Should_persist_resource_request_with_entity_user_and_workflow_link()
     {
         var ct = TestContext.Current.CancellationToken;

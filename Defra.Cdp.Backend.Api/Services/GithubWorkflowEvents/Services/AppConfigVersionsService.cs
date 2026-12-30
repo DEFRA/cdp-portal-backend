@@ -30,7 +30,11 @@ public class AppConfigVersionsService(IMongoDbClientFactory connectionFactory, I
     protected override List<CreateIndexModel<AppConfigVersion>> DefineIndexes(
         IndexKeysDefinitionBuilder<AppConfigVersion> builder)
     {
-        return [];
+        return
+        [
+            new CreateIndexModel<AppConfigVersion>(
+                builder.Ascending(v => v.Environment).Descending(v => v.CommitTimestamp))
+        ];
     }
 
     public async Task Handle(string message, CancellationToken cancellationToken)

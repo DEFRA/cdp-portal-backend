@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace Defra.Cdp.Backend.Api.Services.TenantArtifacts.Models;
 
@@ -21,4 +23,9 @@ public sealed record SqsEcrEvent(
     string DetailType
 );
 
-public sealed record EcrEventCopy(string MessageId, DateTimeOffset? CreatedAt, string Body);
+public sealed record EcrEventCopy(
+    string MessageId,
+    // Stored as a BSON date, the driver's default for DateTimeOffset is not one
+    [property: BsonRepresentation(BsonType.DateTime)]
+    DateTimeOffset? CreatedAt,
+    string Body);

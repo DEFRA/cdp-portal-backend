@@ -1,6 +1,7 @@
 using Defra.Cdp.Backend.Api.IntegrationTests.Mongo;
 using Defra.Cdp.Backend.Api.Services.Entities;
 using Defra.Cdp.Backend.Api.Services.Entities.Model;
+using Defra.Cdp.Backend.Api.Services.MonoLambda.Models;
 using Defra.Cdp.Backend.Api.Services.Github;
 using Defra.Cdp.Backend.Api.Services.Github.Models;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -92,7 +93,53 @@ public class EntitiesServiceTest(MongoContainerFixture fixture) : MongoTestSuppo
 
         Assert.Single(results);
         Assert.Equal("tenant-platform-service", results[0].Name);
+
+        // The name is matched as text, not as a regex
+        Assert.Empty(await service.GetEntities(new EntityMatcher(PartialName: "tenant("), ct));
+        Assert.Empty(await service.GetEntities(new EntityMatcher(PartialName: "tenant.platform"), ct));
     }
+
+    public static TheoryData<EntityMatcher, string[]> CombinedFilters => new()
+    {
+        { new EntityMatcher(Environment: "dev"), ["dev-db", "dev-db-decommissioned", "dev-no-db", "dev-suite"] },
+        { new EntityMatcher(Environment: "dev", Types: [Type.TestSuite]), ["dev-suite"] },
+        { new EntityMatcher(Environment: "dev", Statuses: [Status.Decommissioned]), ["dev-db-decommissioned"] },
+        { new EntityMatcher(HasPostgres: true), ["dev-db", "dev-db-decommissioned", "prod-db"] },
+        { new EntityMatcher(HasPostgres: true, TeamIds: ["platform"]), ["dev-db"] },
+        { new EntityMatcher(HasPostgres: true, Statuses: [Status.Created]), ["dev-db", "prod-db"] },
+        { new EntityMatcher(HasPostgres: true, Environment: "dev"), ["dev-db", "dev-db-decommissioned"] },
+        { new EntityMatcher(HasPostgres: true, Environment: "dev", Statuses: [Status.Created]), ["dev-db"] }
+    };
+
+    [Theory]
+    [MemberData(nameof(CombinedFilters))]
+    public async Task GetEntityIds_AppliesEveryFilter(EntityMatcher matcher, string[] expected)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var service = new EntitiesService(CreateMongoDbClientFactory(), new NullLoggerFactory());
+
+        await service.Create(EntityIn("dev", "dev-db", hasDatabase: true, teamId: "platform"), ct);
+        await service.Create(EntityIn("dev", "dev-no-db", hasDatabase: false, teamId: "platform"), ct);
+        await service.Create(EntityIn("dev", "dev-db-decommissioned", hasDatabase: true,
+            status: Status.Decommissioned), ct);
+        await service.Create(EntityIn("dev", "dev-suite", hasDatabase: false, type: Type.TestSuite), ct);
+        await service.Create(EntityIn("prod", "prod-db", hasDatabase: true), ct);
+
+        Assert.Equal(expected, await service.GetEntityIds(matcher, ct));
+    }
+
+    private static Entity EntityIn(string environment, string name, bool hasDatabase, string teamId = "other",
+        Type type = Type.Microservice, Status status = Status.Created) => new()
+    {
+        Name = name,
+        Type = type,
+        Status = status,
+        Teams = [new Team { TeamId = teamId, Name = teamId }],
+        Environments = new Dictionary<string, CdpTenant>
+        {
+            [environment] = new() { SqlDatabase = hasDatabase ? new TenantSqlDatabase() : null }
+        }
+    };
 
     private readonly Repository _fooRepository = new()
     {

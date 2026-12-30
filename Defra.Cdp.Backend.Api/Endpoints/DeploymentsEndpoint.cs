@@ -18,6 +18,8 @@ namespace Defra.Cdp.Backend.Api.Endpoints;
 
 public static class DeploymentsEndpoint
 {
+    private static readonly ApiError InvalidDates = new("from and to must be valid dates");
+
     public static void MapDeploymentsEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapGet("/deployments", FindLatestDeployments);
@@ -58,7 +60,7 @@ public static class DeploymentsEndpoint
     }
 
     // GET /deployments or with query params GET /deployments?environment=dev&service=forms-runner&user=jeff&status=running&page=1&offset=0&size=50
-    private static async Task<Ok<Paginated<Deployment>>> FindLatestDeployments(IDeploymentsService deploymentsService, IEntitiesService entitiesService,
+    private static async Task<Results<BadRequest<ApiError>, Ok<Paginated<Deployment>>>> FindLatestDeployments(IDeploymentsService deploymentsService, IEntitiesService entitiesService,
         IOptions<SnowOptions> snowOptions,
         [FromQuery(Name = "team")] string? team,
         [FromQuery(Name = "teamId")] string[]? teams,
@@ -66,6 +68,8 @@ public static class DeploymentsEndpoint
         [AsParameters] Pagination pagination,
         CancellationToken cancellationToken)
     {
+        if (!matchers.HasValidDates()) return TypedResults.BadRequest(InvalidDates);
+
         var teamIds = new[] { team }
             .Concat(teams ?? [])
             .Where(t => !string.IsNullOrWhiteSpace(t))
@@ -82,9 +86,9 @@ public static class DeploymentsEndpoint
 
         var deploymentsPage = await deploymentsService.FindLatest(
             query,
-            pagination.Offset ?? 0,
-            pagination.Page ?? DeploymentsService.DefaultPage,
-            pagination.Size ?? DeploymentsService.DefaultPageSize,
+            pagination.OffsetOrDefault(),
+            pagination.PageOrDefault(DeploymentsService.DefaultPage),
+            pagination.SizeOrDefault(DeploymentsService.DefaultPageSize),
             cancellationToken
         );
         var now = DateTime.UtcNow;
@@ -92,7 +96,7 @@ public static class DeploymentsEndpoint
         return TypedResults.Ok(deploymentsPage);
     }
 
-    private static async Task<Ok<Paginated<DeploymentOrMigration>>> FindLatestDeploymentsWithMigrations(IDeploymentsService deploymentsService, IEntitiesService entitiesService,
+    private static async Task<Results<BadRequest<ApiError>, Ok<Paginated<DeploymentOrMigration>>>> FindLatestDeploymentsWithMigrations(IDeploymentsService deploymentsService, IEntitiesService entitiesService,
         IOptions<SnowOptions> snowOptions,
         [FromQuery(Name = "team")] string? team,
         [FromQuery(Name = "teamId")] string[]? teams,        
@@ -101,6 +105,8 @@ public static class DeploymentsEndpoint
         CancellationToken cancellationToken)
     {
         
+        if (!matchers.HasValidDates()) return TypedResults.BadRequest(InvalidDates);
+
         var teamIds = new[] { team }
             .Concat(teams ?? [])
             .Where(t => !string.IsNullOrWhiteSpace(t))
@@ -117,9 +123,9 @@ public static class DeploymentsEndpoint
 
         var deploymentsPage = await deploymentsService.FindLatestWithMigrations(
             query,
-            pagination.Offset ?? 0,
-            pagination.Page ?? DeploymentsService.DefaultPage,
-            pagination.Size ?? DeploymentsService.DefaultPageSize,
+            pagination.OffsetOrDefault(),
+            pagination.PageOrDefault(DeploymentsService.DefaultPage),
+            pagination.SizeOrDefault(DeploymentsService.DefaultPageSize),
             cancellationToken
         );
         var now = DateTime.UtcNow;
@@ -162,13 +168,15 @@ public static class DeploymentsEndpoint
     }
 
     // GET /running-services or with query params GET /running-services?environment=dev&service=forms-runner&status=running
-    private static async Task<Ok<List<Deployment>>> RunningServices(IDeploymentsService deploymentsService, IEntitiesService entitiesService,
+    private static async Task<Results<BadRequest<ApiError>, Ok<List<Deployment>>>> RunningServices(IDeploymentsService deploymentsService, IEntitiesService entitiesService,
         [FromQuery(Name = "team")] string? team,
         [FromQuery(Name = "teamId")] string[]? teams,        
         [AsParameters] DeploymentMatchers matchers,
         CancellationToken cancellationToken)
     {
         
+        if (!matchers.HasValidDates()) return TypedResults.BadRequest(InvalidDates);
+
         var teamIds = new[] { team }
             .Concat(teams ?? [])
             .Where(t => !string.IsNullOrWhiteSpace(t))
