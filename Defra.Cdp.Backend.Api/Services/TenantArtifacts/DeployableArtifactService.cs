@@ -95,10 +95,10 @@ public class DeployableArtifactsService(IMongoDbClientFactory connectionFactory,
                 builder.Ascending(r => r.Tag)));
         var hashIndex = new CreateIndexModel<DeployableArtifact>(builder.Ascending(r => r.Sha256));
         var semverIndex = new CreateIndexModel<DeployableArtifact>(builder.Descending(r => r.SemVer));
-        var repoAndSemverIndex =
-            new CreateIndexModel<DeployableArtifact>(builder.Combine(builder.Ascending(r => r.Repo),
-                builder.Descending(r => r.SemVer)));
-        return [repoAndTagIndex, hashIndex, semverIndex, repoAndSemverIndex];
+        // Matches the sort in FindLatest and FindLatestForAll, including the Created tiebreak
+        var latestForRepoIndex = new CreateIndexModel<DeployableArtifact>(
+            builder.Ascending(r => r.Repo).Descending(r => r.SemVer).Descending(r => r.Created));
+        return [repoAndTagIndex, hashIndex, semverIndex, latestForRepoIndex];
     }
 
     public async Task ReportStats(ICloudWatchMetricsService metrics, CancellationToken cancellationToken)

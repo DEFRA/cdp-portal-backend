@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using Defra.Cdp.Backend.Api.Services.Entities.Model;
+using Defra.Cdp.Backend.Api.Utils;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Type = Defra.Cdp.Backend.Api.Services.Entities.Model.Type;
@@ -29,7 +31,7 @@ public record EntityMatcher(
         }
         else if (PartialName != null)
         {
-            filter &= builder.Regex(t => t.Name, new BsonRegularExpression(PartialName, "i"));
+            filter &= builder.Regex(t => t.Name, new BsonRegularExpression(Regex.Escape(PartialName), "i"));
         } 
         else if (Names != null)
         {
@@ -45,7 +47,8 @@ public record EntityMatcher(
         {
             filter &= builder.Exists(t => t.Environments[Environment]);
         }
-        else if (Types is { Length: > 0 })
+
+        if (Types is { Length: > 0 })
         {
             filter &= builder.In(t => t.Type, Types);
         }
@@ -55,11 +58,15 @@ public record EntityMatcher(
             filter &= builder.Eq(t => t.SubType, SubType);
         }
 
-        if (HasPostgres && Environment != null)
+        if (HasPostgres)
         {
-            filter &= builder.Ne(t => t.Environments[Environment].SqlDatabase, null);
+            // Without an environment, a database in any of them counts
+            string[] environments = Environment != null ? [Environment] : CdpEnvironments.Environments;
+            filter &= builder.Or(environments.Select(env =>
+                builder.Ne(t => t.Environments[env].SqlDatabase, null)));
         }
-        else if (Statuses is { Length: > 0 })
+
+        if (Statuses is { Length: > 0 })
         {
             filter &= builder.In(t => t.Status, Statuses);
         }

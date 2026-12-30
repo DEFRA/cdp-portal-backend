@@ -128,6 +128,29 @@ public class DeploymentsEndpointTests : IDisposable
         AssertFailedChangeRecord(json.GetProperty("data")[0].GetProperty("deployment"));
     }
 
+    [Theory]
+    [InlineData("/deployments?from=yesterday-ish")]
+    [InlineData("/deployments-with-migrations?to=not-a-date")]
+    [InlineData("/running-services?from=not-a-date")]
+    public async Task InvalidDatesAreABadRequest(string url)
+    {
+        var response = await Client(team: "foo").GetAsync(url, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task OutOfRangePagingIsCorrected()
+    {
+        _deploymentsService.FindLatestWithMigrations(default!, default, default, default, default)
+            .ReturnsForAnyArgs(new Paginated<DeploymentOrMigration>([], 1, 50, 1));
+
+        await GetJson("/deployments-with-migrations?page=0&size=0&offset=-1");
+
+        await _deploymentsService.Received().FindLatestWithMigrations(Arg.Any<DeploymentMatchers>(), 0, 1, 50,
+            Arg.Any<CancellationToken>());
+    }
+
     private static void AssertFailedChangeRecord(JsonElement deployment)
     {
         var changeRecord = deployment.GetProperty("changeRecord");

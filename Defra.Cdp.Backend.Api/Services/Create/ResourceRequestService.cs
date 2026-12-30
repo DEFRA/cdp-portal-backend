@@ -150,7 +150,9 @@ public class ResourceRequestService(IMongoDbClientFactory connectionFactory, ILo
 
     public async Task<ResourceRequestRecord?> FindById(string id, CancellationToken cancellationToken = default)
     {
-        var filter = Builders<ResourceRequestRecord>.Filter.Eq(record => record.Id, ObjectId.Parse(id));
+        if (!ObjectId.TryParse(id, out var objectId)) return null;
+
+        var filter = Builders<ResourceRequestRecord>.Filter.Eq(record => record.Id, objectId);
         return await Collection.Find(filter)
             .FirstOrDefaultAsync(cancellationToken);
     }

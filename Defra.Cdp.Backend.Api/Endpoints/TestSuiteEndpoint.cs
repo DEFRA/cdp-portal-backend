@@ -30,9 +30,9 @@ public static class TestSuiteEndpoint
     {
         var result = await testRunService.FindTestRuns(
             matcher, 
-            pagination.Offset ?? 0,
-            pagination.Page ?? TestRunService.DefaultPage,
-            pagination.Size ?? TestRunService.DefaultPageSize, 
+            pagination.OffsetOrDefault(),
+            pagination.PageOrDefault(TestRunService.DefaultPage),
+            pagination.SizeOrDefault(TestRunService.DefaultPageSize), 
             cancellationToken);
         return TypedResults.Ok(result);
     }

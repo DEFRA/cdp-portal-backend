@@ -423,6 +423,17 @@ public class DeploymentServiceTest : ServiceTest
         var results = await service.FindLatest(new DeploymentMatchers(Service: "foo"), ct: ct);
         Assert.True(results.Data.All(d => d.Service.Contains("foo")));
 
+        Assert.NotEmpty(results.Data);
+
+        // service is matched as text, not as a regex
+        foreach (var pattern in new[] { "foo(", "f.o", ".*" })
+        {
+            results = await service.FindLatest(new DeploymentMatchers(Service: pattern), ct: ct);
+            Assert.Empty(results.Data);
+            var withMigrations = await service.FindLatestWithMigrations(new DeploymentMatchers(Service: pattern), ct: ct);
+            Assert.Empty(withMigrations.Data);
+        }
+
         // exact username match
         results = await service.FindLatest(new DeploymentMatchers(User: "user-1"), ct: ct);
         Assert.True(results.Data.All(d => d.User?.DisplayName == "user-1"));
