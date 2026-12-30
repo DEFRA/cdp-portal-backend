@@ -4,7 +4,7 @@ using Defra.Cdp.Backend.Api.Services.Scheduler.TestSuiteDeployment;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 
-namespace Defra.Cdp.Backend.Api.Tests.Services.scheduler;
+namespace Defra.Cdp.Backend.Api.Tests.Services.Scheduler;
 
 public class SchedulerDomainTests
 {

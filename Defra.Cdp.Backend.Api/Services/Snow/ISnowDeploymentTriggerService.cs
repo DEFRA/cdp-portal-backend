@@ -8,7 +8,7 @@ using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Model;
 using Defra.Cdp.Backend.Api.Services.Snow.Models;
 using Microsoft.Extensions.Options;
 using Serilog.Context;
-using static Defra.Cdp.Backend.Api.Services.Aws.Deployments.DeploymentStatus;
+using static Defra.Cdp.Backend.Api.Services.Deployments.Ecs.DeploymentStatus;
 
 namespace Defra.Cdp.Backend.Api.Services.Snow;
 

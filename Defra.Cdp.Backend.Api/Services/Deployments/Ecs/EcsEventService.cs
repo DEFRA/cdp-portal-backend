@@ -1,8 +1,8 @@
 using Defra.Cdp.Backend.Api.Mongo;
-using Defra.Cdp.Backend.Api.Services.Aws.Models;
+using Defra.Cdp.Backend.Api.Services.Deployments.Ecs.Models;
 using MongoDB.Driver;
 
-namespace Defra.Cdp.Backend.Api.Services.Aws;
+namespace Defra.Cdp.Backend.Api.Services.Deployments.Ecs;
 
 public interface IEcsEventsService
 {

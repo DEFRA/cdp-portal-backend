@@ -1,5 +1,5 @@
-using Defra.Cdp.Backend.Api.Services.Aws.Deployments;
-using Defra.Cdp.Backend.Api.Services.Aws.Models;
+using Defra.Cdp.Backend.Api.Services.Deployments.Ecs;
+using Defra.Cdp.Backend.Api.Services.Deployments.Ecs.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments.Models;
 
 namespace Defra.Cdp.Backend.Api.Tests.Models;

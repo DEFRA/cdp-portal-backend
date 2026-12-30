@@ -1,7 +1,7 @@
 using Defra.Cdp.Backend.Api.Config;
-using Defra.Cdp.Backend.Api.Services.Aws.Deployments;
-using Defra.Cdp.Backend.Api.Services.Aws.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
+using Defra.Cdp.Backend.Api.Services.Deployments.Ecs;
+using Defra.Cdp.Backend.Api.Services.Deployments.Ecs.Models;
 using Defra.Cdp.Backend.Api.Services.Notifications;
 using Defra.Cdp.Backend.Api.Services.Snow;
 using Microsoft.Extensions.Logging.Abstractions;

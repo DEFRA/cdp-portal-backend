@@ -2,8 +2,8 @@ using System.Text.Json;
 using Amazon.SQS;
 using Amazon.SQS.Model;
 using Defra.Cdp.Backend.Api.Config;
-using Defra.Cdp.Backend.Api.Services.Aws;
 using Defra.Cdp.Backend.Api.Services.EventHistory;
+using Defra.Cdp.Backend.Api.Utils;
 using Microsoft.Extensions.Options;
 
 namespace Defra.Cdp.Backend.Api.Services.MonoLambda;

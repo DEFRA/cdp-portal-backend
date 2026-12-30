@@ -1,11 +1,8 @@
-using Defra.Cdp.Backend.Api.Config;
-using Defra.Cdp.Backend.Api.Services.Aws.Models;
-using Defra.Cdp.Backend.Api.Services.Deployments;
+using Defra.Cdp.Backend.Api.Services.Deployments.Ecs.Models;
 using Defra.Cdp.Backend.Api.Services.Notifications;
 using Defra.Cdp.Backend.Api.Services.Snow;
-using Microsoft.Extensions.Options;
 
-namespace Defra.Cdp.Backend.Api.Services.Aws.Deployments;
+namespace Defra.Cdp.Backend.Api.Services.Deployments.Ecs;
 
 public class DeploymentStateChangeEventHandler(
     IDeploymentsService deploymentsService,

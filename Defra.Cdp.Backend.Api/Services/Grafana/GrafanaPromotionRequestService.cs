@@ -1,9 +1,9 @@
 using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Mongo;
-using Defra.Cdp.Backend.Api.Services.Aws;
 using Defra.Cdp.Backend.Api.Services.Github.Workflows;
 using Defra.Cdp.Backend.Api.Services.Grafana.Models;
 using Defra.Cdp.Backend.Api.Services.Usage;
+using Defra.Cdp.Backend.Api.Utils;
 using MongoDB.Driver;
 
 namespace Defra.Cdp.Backend.Api.Services.Grafana;

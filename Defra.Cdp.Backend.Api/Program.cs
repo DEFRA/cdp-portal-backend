@@ -1,16 +1,15 @@
 using Defra.Cdp.Backend.Api.Config;
 using Defra.Cdp.Backend.Api.Endpoints;
 using Defra.Cdp.Backend.Api.Mongo;
-using Defra.Cdp.Backend.Api.Scheduler;
 using Defra.Cdp.Backend.Api.Services.Audit;
 using Defra.Cdp.Backend.Api.Services.AutoDeploymentTriggers;
 using Defra.Cdp.Backend.Api.Services.AutoTestRunTriggers;
-using Defra.Cdp.Backend.Api.Services.Aws;
-using Defra.Cdp.Backend.Api.Services.Aws.Deployments;
 using Defra.Cdp.Backend.Api.Services.BucketManagement;
+using Defra.Cdp.Backend.Api.Services.CodeBuild;
 using Defra.Cdp.Backend.Api.Services.Create;
 using Defra.Cdp.Backend.Api.Services.Decommissioning;
 using Defra.Cdp.Backend.Api.Services.Deployments;
+using Defra.Cdp.Backend.Api.Services.Deployments.Ecs;
 using Defra.Cdp.Backend.Api.Services.Entities;
 using Defra.Cdp.Backend.Api.Services.Entities.Model;
 using Defra.Cdp.Backend.Api.Services.EventHistory;
@@ -21,17 +20,13 @@ using Defra.Cdp.Backend.Api.Services.Github.Auth;
 using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.Github.Workflows;
 using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents;
-using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Services;
 using Defra.Cdp.Backend.Api.Services.Grafana;
 using Defra.Cdp.Backend.Api.Services.Migrations;
 using Defra.Cdp.Backend.Api.Services.MonoLambda;
-using Defra.Cdp.Backend.Api.Services.MonoLambda.Handlers;
 using Defra.Cdp.Backend.Api.Services.Notifications;
-using Defra.Cdp.Backend.Api.Services.Notifications.Slack;
 using Defra.Cdp.Backend.Api.Services.Sboms;
 using Defra.Cdp.Backend.Api.Services.Scheduler;
 using Defra.Cdp.Backend.Api.Services.Scheduler.Model;
-using Defra.Cdp.Backend.Api.Services.Scheduler.TestSuiteDeployment;
 using Defra.Cdp.Backend.Api.Services.Secrets;
 using Defra.Cdp.Backend.Api.Services.Shuttering;
 using Defra.Cdp.Backend.Api.Services.Shuttering.Models;
@@ -52,8 +47,6 @@ using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
 using MongoDB.Driver.Authentication.AWS;
-using Quartz.Simpl;
-using Quartz.Spi;
 using Serilog;
 using Type = Defra.Cdp.Backend.Api.Services.Entities.Model.Type;
 
@@ -87,6 +80,7 @@ builder.Services.AddHttpClient("DefaultClient", HttpClientConfiguration.Default)
 builder.Services.AddHttpClient("ServiceClient", HttpClientConfiguration.Default);
 builder.Services.AddHttpClient("ManageSecretsClient", HttpClientConfiguration.Default);
 builder.Services.AddHttpClient("GrafanaPlaygroundsClient", HttpClientConfiguration.Default);
+builder.Services.AddHttpClient("GitHubTokenClient", HttpClientConfiguration.Default);
 
 builder.Services.AddHttpClient("GitHubClient", HttpClientConfiguration.GitHub)
     .ConfigurePrimaryHttpMessageHandler<ProxyHttpMessageHandler>();
@@ -148,111 +142,58 @@ if (!BsonClassMap.IsClassMapRegistered(typeof(MongoScheduleConfig)))
 
 // Mongo
 MongoClientSettings.Extensions.AddAWSAuthentication();
+
 builder.Services.Configure<MongoConfig>(builder.Configuration.GetSection("Mongo"));
 builder.Services.AddSingleton<IMongoDbClientFactory, MongoDbClientFactory>();
 
-// Setup the services
-builder.Services.Configure<EcsEventListenerOptions>(builder.Configuration.GetSection(EcsEventListenerOptions.Prefix));
-builder.Services.Configure<EcrEventListenerOptions>(builder.Configuration.GetSection(EcrEventListenerOptions.Prefix));
-builder.Services.Configure<SecretEventListenerOptions>(
-    builder.Configuration.GetSection(SecretEventListenerOptions.Prefix));
+// Set-up the services
 builder.Services.Configure<MonoLambdaApiOptions>(
     builder.Configuration.GetSection(MonoLambdaApiOptions.Prefix));
-builder.Services.Configure<GithubWorkflowEventListenerOptions>(
-    builder.Configuration.GetSection(GithubWorkflowEventListenerOptions.Prefix));
 builder.Services.Configure<CloudWatchMetricsOptions>(builder.Configuration.GetSection(CloudWatchMetricsOptions.Prefix));
-builder.Services.Configure<TestRunnerOptions>(builder.Configuration.GetSection(TestRunnerOptions.Prefix));
 builder.Services.Configure<SnowOptions>(builder.Configuration.GetSection(SnowOptions.Prefix));
 
-// AWS Clients
-builder.Services.AddAwsClients(builder.Configuration, builder.IsDevMode());
-
-// GitHub related services
-builder.Services.AddGitHubAuth(builder.Configuration["Github:AuthStrategy"] ?? "app");
-
-builder.Services.AddSingleton<IGithubApiService, GithubApiService>();
-builder.Services.AddTransient<PopulateGithubRepositories>();
-builder.Services.AddTransient<RepositoryCreationPoller>();
-builder.Services.AddTransient<DecommissioningService>();
-builder.Services.AddSingleton<IJobFactory, MicrosoftDependencyInjectionJobFactory>();
-
-// Quartz setup for GitHub schedulers
-builder.Services.AddHostedService<QuartzSchedulersHostedService>();
-
-// Setting up our services
-builder.Services.AddSingleton<IRepositoryService, RepositoryService>();
-builder.Services.AddSingleton<IDeployableArtifactsService, DeployableArtifactsService>();
-builder.Services.AddSingleton<IDeploymentsService, DeploymentsService>();
-builder.Services.AddSingleton<IServiceDeploymentExecutor, ServiceDeploymentExecutor>();
-builder.Services.AddSingleton<IEntitiesService, EntitiesService>();
-builder.Services.AddSingleton<IEntityTopologyService, EntityTopologyService>();
-builder.Services.AddSingleton<IEcrEventsService, EcrEventsService>();
-builder.Services.AddSingleton<IEcsEventsService, EcsEventsService>();
-builder.Services.AddSingleton<IEnvironmentLookup, EnvironmentLookup>();
-builder.Services.AddSingleton<EcrEventListener>();
-builder.Services.AddSingleton<EcsEventListener>();
-builder.Services.AddSingleton<EcrEventHandler>();
-builder.Services.AddSingleton<ITestRunService, TestRunService>();
-builder.Services.AddSingleton<ITestRunSnapshotter, TestRunSnapshotter>();
-builder.Services.AddSingleton<IAppConfigsService, AppConfigsService>();
-builder.Services.AddSingleton<IAppConfigVersionsService, AppConfigVersionsService>();
-builder.Services.AddSingleton<ISchedulerService, SchedulerService>();
-builder.Services.AddSingleton<ITestSuiteDeployer, TestSuiteDeployer>();
-builder.Services.AddSingleton<ICreateResourceWorkflowService, CreateResourceWorkflowService>();
-builder.Services.AddSingleton<ITriggerWorkflowService, TriggerWorkflowService>();
-builder.Services.AddSingleton<IResourceRequestService, ResourceRequestService>();
-builder.Services.AddSingleton<ICreateResourceValidator, CreateResourceValidator>();
-builder.Services.AddSingleton<IEntityResourceService, EntityResourceService>();
-builder.Services.AddSingleton<ISnowDeploymentTriggerService, SnowDeploymentTriggerService>();
-builder.Services.AddSingleton<IBucketManagementService, BucketManagementService>();
-
-// Grafana alert promotion
-builder.Services.AddSingleton<IGrafanaPlaygroundService, GrafanaPlaygroundService>();
-builder.Services.AddSingleton<IGrafanaPlaygroundsClient, GrafanaPlaygroundsClient>();
-builder.Services.AddSingleton<IGrafanaGithubWorkflowService, GrafanaGithubWorkflowService>();
-builder.Services.AddSingleton<IGrafanaPromotionRequestService, GrafanaPromotionRequestService>();
 
 // Proxy
 builder.Services.AddTransient<ProxyHttpMessageHandler>();
 
-// Deployment Event Handlers
-builder.Services.AddSingleton<TaskStateChangeEventHandler>();
-builder.Services.AddSingleton<DeploymentStateChangeEventHandler>();
-builder.Services.AddSingleton<LambdaMessageHandler>();
-builder.Services.AddSingleton<CodeBuildStateChangeHandler>();
+// AWS Clients
+builder.Services.AddAwsClients(builder.Configuration, builder.IsDevMode());
+builder.Services.AddCreateResources();
+builder.Services.AddDeployments(builder.Configuration);
+builder.Services.AddGitHubAuth(builder.Configuration["Github:AuthStrategy"] ?? "app");
+builder.Services.AddGithubRepos();
+builder.Services.AddGithubWorkflowEvents(builder.Configuration);
+builder.Services.AddGrafanaAlertPromotion();
+builder.Services.AddAppConfigService();
+builder.Services.AddMonoLambda(builder.Configuration);
+builder.Services.AddSbom(builder.IsDevMode());
+builder.Services.AddNotifications();
+builder.Services.AddUsageReporting();
+builder.Services.AddTenantArtifacts(builder.Configuration);
+builder.Services.AddTenantSecrets(builder.Configuration);
+builder.Services.AddShuttering();
+builder.Services.AddAutoDeploymentTriggers();
+builder.Services.AddAutoTestRunTriggers();
+builder.Services.AddTestSuites(builder.Configuration);
+builder.Services.AddScheduler();
 
-// Deployment Trigger Event Handlers
-builder.Services.AddSingleton<AutoTestRunTriggerEventHandler>();
-builder.Services.AddSingleton<IAutoDeploymentTriggerExecutor, AutoDeploymentTriggerExecutor>();
+builder.Services.AddTransient<DecommissioningService>();
 
-// Secret Event Handlers
-builder.Services.AddSingleton<ISecretsService, SecretsService>();
-builder.Services.AddSingleton<IManageSecretsClient, ManageSecretsClient>();
-builder.Services.AddSingleton<ISecretEventHandler, SecretEventHandler>();
-builder.Services.AddSingleton<SecretEventListener>();
+// Setting up our services
+builder.Services.AddSingleton<IEntitiesService, EntitiesService>();
+builder.Services.AddSingleton<IEntityTopologyService, EntityTopologyService>();
 
-// fetchers
+builder.Services.AddSingleton<IEnvironmentLookup, EnvironmentLookup>();
+builder.Services.AddSingleton<ITriggerWorkflowService, TriggerWorkflowService>();
+
+builder.Services.AddSingleton<ISnowDeploymentTriggerService, SnowDeploymentTriggerService>();
+builder.Services.AddSingleton<IBucketManagementService, BucketManagementService>();
+
+// Portal Clients
 builder.Services.AddSingleton<ISelfServiceOpsClient, SelfServiceOpsClient>();
 builder.Services.AddSingleton<IUserServiceBackendClient, UserServiceBackendClient>();
 
-// GitHub Workflow Event Handlers
-builder.Services.AddSingleton<GithubWorkflowEventListener>();
-builder.Services.AddSingleton<IGithubWorkflowEventHandler, AppConfigsService>();
-builder.Services.AddSingleton<IGithubWorkflowEventHandler, AppConfigVersionsService>();
-builder.Services.AddSingleton<IGithubWorkflowEventHandler, TeamsEventHandler>();
-builder.Services.AddSingleton<IGithubWorkflowEventHandler, UsersEventHandler>();
-builder.Services.AddSingleton<IGithubWorkflowEventHandler, ResourceRequestPrEventHandler>();
-builder.Services.AddSingleton<IGithubWorkflowEventHandler, ResourceRequestPrClosedHandler>();
-builder.Services.AddSingleton<IGithubWorkflowEventHandler, ResourceRequestPrMergedHandler>();
-builder.Services.AddSingleton<IGithubWorkflowEventHandler, ResourceRequestFailedHandler>();
-builder.Services.AddSingleton<IGithubWorkflowEventHandler, ServiceNowChangeRequestHandler>();
-
-builder.Services.AddSingleton<IShutteringService, ShutteringService>();
-builder.Services.AddSingleton<IShutteringArchiveService, ShutteringArchiveService>();
-
-builder.Services.AddSingleton<IAutoDeploymentTriggerService, AutoDeploymentTriggerService>();
-builder.Services.AddSingleton<IAutoTestRunTriggerService, AutoTestRunTriggerService>();
-
+// Helpers and clients
 builder.Services.AddSingleton<IMongoLock, MongoLock>();
 builder.Services.AddSingleton<ITeamsService, TeamsService>();
 builder.Services.AddSingleton<IUsersService, UsersService>();
@@ -264,57 +205,14 @@ builder.Services.AddSingleton<IDatabaseMigrationService, DatabaseMigrationServic
 // Terminal Auditing
 builder.Services.AddSingleton<ITerminalService, TerminalService>();
 
-builder.Services.AddSingleton<IFeatureTogglesService, FeatureTogglesService>();
 builder.Services.AddSingleton<IIntegrationOutcomesService, IntegrationOutcomesService>();
+
+builder.Services.AddSingleton<IFeatureTogglesService, FeatureTogglesService>();
 builder.Services.AddSingleton<IAuditService, AuditService>();
 builder.Services.AddSingleton<ICloudWatchMetricsService, CloudWatchMetricsService>();
 
-// Mono-lambda handlers
-builder.Services.Configure<MonoLambdaOptions>(
-    builder.Configuration.GetSection(MonoLambdaOptions.Prefix));
-builder.Services.AddSingleton<MonoLambdaEventListener>();
-builder.Services.AddSingleton<IMonoLambdaTrigger, MonoLambdaTrigger>();
-builder.Services.AddSingleton<IMonoLambdaEventHandler, PlatformStateHandler>();
-builder.Services.AddSingleton<IMonoLambdaEventHandler, GrafanaSnapshotHandler>();
-builder.Services.AddSingleton<IMonoLambdaEventHandler, SecretUpdatesHandler>();
+// Persist events in mongo
 builder.Services.AddSingleton<IEventHistoryFactory, EventHistoryFactory>();
-
-// SBOM deployment pusher
-if (builder.IsDevMode())
-{
-    builder.Services.AddSingleton<ISbomExplorerClient, NoOpSbomExplorerClient>();
-}
-else
-{
-    builder.Services.AddSingleton<ISbomExplorerClient, SbomExplorerClient>();
-}
-
-builder.Services.AddSingleton<ISbomEcrEventHandler, SbomEcrEventHandler>();
-builder.Services.AddSingleton<ISbomDeploymentEventHandler, SbomDeploymentEventHandler>();
-builder.Services.AddSingleton<ISbomServiceOwnershipHandler, SbomServiceOwnershipHandler>();
-
-// Notifications
-builder.Services.AddSingleton<INotificationDispatcher, NotificationDispatcher>();
-builder.Services.AddSingleton<INotificationRuleService, NotificationRuleService>();
-builder.Services.AddSingleton<ISlackClient, SlackLambdaClient>();
-
-
-
-// Register background SQS listeners
-builder.Services.AddHostedService<EcsEventListener>();
-builder.Services.AddHostedService<EcrEventListener>();
-builder.Services.AddHostedService<SecretEventListener>();
-builder.Services.AddHostedService<GithubWorkflowEventListener>();
-builder.Services.AddHostedService<MonoLambdaEventListener>();
-
-// Auto-register stats reporters
-builder.Services.Scan(scan => scan
-    .FromAssemblyOf<IStatsReporter>()
-    .AddClasses(classes => classes.AssignableTo<IStatsReporter>())
-    .AsImplementedInterfaces()
-    .WithSingletonLifetime());
-
-builder.Services.AddSingleton<IUsageStatsService, UsageStatsService>();
 
 // Auth
 builder.Services.AddCdpAuth(builder.Configuration);

@@ -1,7 +1,7 @@
 using Amazon.SQS;
 using Amazon.SQS.Model;
 
-namespace Defra.Cdp.Backend.Api.Services.Aws;
+namespace Defra.Cdp.Backend.Api.Utils;
 
 public abstract class SqsListener(IAmazonSQS sqs, string queueUrl, ILogger logger, bool enabled = true)
     : BackgroundService {

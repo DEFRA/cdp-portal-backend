@@ -1,5 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using Defra.Cdp.Backend.Api.Services.Aws;
+using Defra.Cdp.Backend.Api.Utils;
 
 namespace Defra.Cdp.Backend.Api.IntegrationTests.Utils;
 

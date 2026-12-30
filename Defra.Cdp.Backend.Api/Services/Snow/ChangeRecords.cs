@@ -2,7 +2,7 @@ using Defra.Cdp.Backend.Api.Config;
 using Defra.Cdp.Backend.Api.Services.Deployments.Models;
 using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Model;
 using Defra.Cdp.Backend.Api.Services.Snow.Models;
-using static Defra.Cdp.Backend.Api.Services.Aws.Deployments.DeploymentStatus;
+using static Defra.Cdp.Backend.Api.Services.Deployments.Ecs.DeploymentStatus;
 
 namespace Defra.Cdp.Backend.Api.Services.Snow;
 
