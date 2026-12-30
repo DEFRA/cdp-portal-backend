@@ -11,7 +11,6 @@ public static class DebugEndpoint
     {
         app.MapGet("/debug/memory", Memory);
         app.MapGet("/debug/threads", Threads);
-        app.MapGet("/debug/log", Log);
     }
 
 
@@ -53,16 +52,7 @@ public static class DebugEndpoint
 
         return TypedResults.Ok(threads);
     }
-
-    // GET /debug/log?size=16
-    private static Ok<string> Log(ILoggerFactory loggerFactory, [FromQuery] int? size )
-    {
-        var logger = loggerFactory.CreateLogger("debug.logging");
-        
-        logger.LogInformation("/debug/log: {BigString}", new string('A', (size ?? 1) * 1024));
-        return TypedResults.Ok($"Logged ${size}k bytes");
-    }
-
+    
     private sealed record MemoryInfoResponse(
         long WorkingSetBytes,
         long WorkingSetMB,

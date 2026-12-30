@@ -1,7 +1,6 @@
 using Defra.Cdp.Backend.Api.Services.Deployments.Models;
 
-
-namespace Defra.Cdp.Backend.Api.Services.Aws.Deployments;
+namespace Defra.Cdp.Backend.Api.Services.Deployments.Ecs;
 
 public class DeploymentStatus
 {

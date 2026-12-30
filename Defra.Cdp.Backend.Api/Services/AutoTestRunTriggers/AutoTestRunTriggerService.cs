@@ -1,7 +1,7 @@
 using Defra.Cdp.Backend.Api.Mongo;
 using Defra.Cdp.Backend.Api.Services.AutoTestRunTriggers.Models;
-using Defra.Cdp.Backend.Api.Services.Aws;
 using Defra.Cdp.Backend.Api.Services.Usage;
+using Defra.Cdp.Backend.Api.Utils;
 using MongoDB.Driver;
 
 namespace Defra.Cdp.Backend.Api.Services.AutoTestRunTriggers;

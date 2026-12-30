@@ -3,7 +3,7 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Bson.Serialization.IdGenerators;
 
-namespace Defra.Cdp.Backend.Api.Services.Aws.Models;
+namespace Defra.Cdp.Backend.Api.Services.Deployments.Ecs.Models;
 
 public sealed record EcsTaskStateChangeEvent(
     [property: JsonPropertyName("id")] string DeploymentId,

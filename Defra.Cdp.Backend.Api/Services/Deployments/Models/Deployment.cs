@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 using Defra.Cdp.Backend.Api.Models;
-using Defra.Cdp.Backend.Api.Services.Aws.Models;
+using Defra.Cdp.Backend.Api.Services.Deployments.Ecs.Models;
 using Defra.Cdp.Backend.Api.Services.Secrets.Models;
 using Defra.Cdp.Backend.Api.Services.Snow.Models;
 using Defra.Cdp.Backend.Api.Services.TestSuites.Models;
@@ -8,7 +8,7 @@ using Defra.Cdp.Backend.Api.Utils;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Bson.Serialization.IdGenerators;
-using static Defra.Cdp.Backend.Api.Services.Aws.Deployments.DeploymentStatus;
+using static Defra.Cdp.Backend.Api.Services.Deployments.Ecs.DeploymentStatus;
 
 namespace Defra.Cdp.Backend.Api.Services.Deployments.Models;
 

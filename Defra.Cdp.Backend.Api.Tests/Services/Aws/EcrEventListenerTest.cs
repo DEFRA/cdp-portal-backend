@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Defra.Cdp.Backend.Api.Services.AutoDeploymentTriggers;
-using Defra.Cdp.Backend.Api.Services.Aws;
 using Defra.Cdp.Backend.Api.Services.Sboms;
 using Defra.Cdp.Backend.Api.Services.TenantArtifacts;
 using Defra.Cdp.Backend.Api.Services.TenantArtifacts.Models;

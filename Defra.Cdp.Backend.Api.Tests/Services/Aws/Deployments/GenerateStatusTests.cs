@@ -1,4 +1,4 @@
-using Defra.Cdp.Backend.Api.Services.Aws.Deployments;
+using Defra.Cdp.Backend.Api.Services.Deployments.Ecs;
 
 namespace Defra.Cdp.Backend.Api.Tests.Services.Aws.Deployments;
 

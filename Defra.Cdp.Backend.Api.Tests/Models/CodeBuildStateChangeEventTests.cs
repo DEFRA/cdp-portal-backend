@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Defra.Cdp.Backend.Api.Services.Aws.Models;
+using Defra.Cdp.Backend.Api.Services.CodeBuild.Models;
 
 namespace Defra.Cdp.Backend.Api.Tests.Models;
 

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Quartz;
 
-namespace Defra.Cdp.Backend.Api.Tests.Services.scheduler;
+namespace Defra.Cdp.Backend.Api.Tests.Services.Scheduler;
 
 public class SchedulerPollerTests
 {

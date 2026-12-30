@@ -1,7 +1,7 @@
-using Defra.Cdp.Backend.Api.Services.Aws.Models;
+using Defra.Cdp.Backend.Api.Services.CodeBuild.Models;
 using Defra.Cdp.Backend.Api.Services.Migrations;
 
-namespace Defra.Cdp.Backend.Api.Services.Aws.Deployments;
+namespace Defra.Cdp.Backend.Api.Services.CodeBuild;
 
 public class CodeBuildStateChangeHandler(IDatabaseMigrationService databaseMigrationService, ILogger<CodeBuildStateChangeHandler> logger)
 {

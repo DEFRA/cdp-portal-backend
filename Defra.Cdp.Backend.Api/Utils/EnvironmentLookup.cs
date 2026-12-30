@@ -1,4 +1,4 @@
-namespace Defra.Cdp.Backend.Api.Services.Aws;
+namespace Defra.Cdp.Backend.Api.Utils;
 
 public interface IEnvironmentLookup
 {

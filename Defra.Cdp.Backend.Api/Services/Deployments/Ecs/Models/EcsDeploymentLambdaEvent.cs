@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Defra.Cdp.Backend.Api.Services.Aws.Models;
+namespace Defra.Cdp.Backend.Api.Services.Deployments.Ecs.Models;
 
 public sealed record EcsDeploymentLambdaEvent(
 

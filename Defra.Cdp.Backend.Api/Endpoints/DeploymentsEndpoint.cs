@@ -12,7 +12,7 @@ using Defra.Cdp.Backend.Api.Utils.Clients;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using static Defra.Cdp.Backend.Api.Services.Aws.Deployments.DeploymentStatus;
+using static Defra.Cdp.Backend.Api.Services.Deployments.Ecs.DeploymentStatus;
 
 namespace Defra.Cdp.Backend.Api.Endpoints;
 

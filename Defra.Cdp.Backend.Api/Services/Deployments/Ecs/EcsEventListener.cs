@@ -3,13 +3,15 @@ using Amazon.SQS;
 using Amazon.SQS.Model;
 using Defra.Cdp.Backend.Api.Config;
 using Defra.Cdp.Backend.Api.Services.AutoTestRunTriggers;
-using Defra.Cdp.Backend.Api.Services.Aws.Deployments;
-using Defra.Cdp.Backend.Api.Services.Aws.Models;
+using Defra.Cdp.Backend.Api.Services.CodeBuild;
+using Defra.Cdp.Backend.Api.Services.CodeBuild.Models;
+using Defra.Cdp.Backend.Api.Services.Deployments.Ecs.Models;
 using Defra.Cdp.Backend.Api.Services.Sboms;
+using Defra.Cdp.Backend.Api.Utils;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
-namespace Defra.Cdp.Backend.Api.Services.Aws;
+namespace Defra.Cdp.Backend.Api.Services.Deployments.Ecs;
 
 public class EcsEventListener(
     IAmazonSQS sqs,

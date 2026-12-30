@@ -3,7 +3,7 @@ using Amazon.CloudWatch.EMF.Model;
 using Defra.Cdp.Backend.Api.Config;
 using Microsoft.Extensions.Options;
 
-namespace Defra.Cdp.Backend.Api.Services.Aws;
+namespace Defra.Cdp.Backend.Api.Utils;
 
 public interface ICloudWatchMetricsService
 {

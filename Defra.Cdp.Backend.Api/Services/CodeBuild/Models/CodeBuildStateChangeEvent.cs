@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using Defra.Cdp.Backend.Api.Services.Migrations;
 
-namespace Defra.Cdp.Backend.Api.Services.Aws.Models;
+namespace Defra.Cdp.Backend.Api.Services.CodeBuild.Models;
 
 public sealed record CodeBuildLambdaEvent(
     [property: JsonPropertyName("cdpMigrationId")]
