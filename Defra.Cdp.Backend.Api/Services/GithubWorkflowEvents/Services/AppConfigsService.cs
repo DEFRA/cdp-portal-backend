@@ -9,7 +9,7 @@ using MongoDB.Driver;
 
 namespace Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Services;
 
-public interface IAppConfigsService : IGithubWorkflowEventHandler, IResourceService
+public interface IAppConfigsService : IGithubWorkflowEventHandler
 {
     Task<AppConfig?> FindLatestAppConfig(string environment, string repositoryName, CancellationToken ct);
 }

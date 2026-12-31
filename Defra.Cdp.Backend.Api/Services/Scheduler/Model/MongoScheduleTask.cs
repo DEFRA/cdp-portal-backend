@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization;
 using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
-using Defra.Cdp.Backend.Api.Services.Scheduler;
 using Defra.Cdp.Backend.Api.Services.Scheduler.TestSuiteDeployment;
 using Defra.Cdp.Backend.Api.Services.TenantArtifacts;
 using MongoDB.Bson;

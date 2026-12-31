@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Diagnostics.Runtime;
 using Microsoft.AspNetCore.Http.HttpResults;
 

@@ -4,7 +4,6 @@ using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Deployments;
 using Defra.Cdp.Backend.Api.Services.Deployments.Models;
 using Defra.Cdp.Backend.Api.Services.Entities;
-using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.Secrets;
 using Defra.Cdp.Backend.Api.Services.Snow;
 using Defra.Cdp.Backend.Api.Utils.Auth;
@@ -12,7 +11,6 @@ using Defra.Cdp.Backend.Api.Utils.Clients;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using static Defra.Cdp.Backend.Api.Services.Deployments.Ecs.DeploymentStatus;
 
 namespace Defra.Cdp.Backend.Api.Endpoints;
 

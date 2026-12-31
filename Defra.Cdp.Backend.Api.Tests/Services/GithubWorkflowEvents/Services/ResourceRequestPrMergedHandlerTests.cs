@@ -2,7 +2,6 @@ using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.Create;
 using Defra.Cdp.Backend.Api.Services.Create.Models;
 using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Services;
-using Defra.Cdp.Backend.Api.Services.Notifications.Slack.Templates;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 

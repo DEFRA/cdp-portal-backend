@@ -9,7 +9,6 @@ using Defra.Cdp.Backend.Api.Services.Deployments.Ecs.Models;
 using Defra.Cdp.Backend.Api.Services.Sboms;
 using Defra.Cdp.Backend.Api.Utils;
 using Microsoft.Extensions.Options;
-using MongoDB.Driver;
 
 namespace Defra.Cdp.Backend.Api.Services.Deployments.Ecs;
 
@@ -109,24 +108,5 @@ public class EcsEventListener(
                     id, unknownEvent?.DetailType, messageBody);
                 break;
         }
-    }
-
-    public async Task BackFill(CancellationToken cancellationToken)
-    {
-        logger.LogInformation("Starting back-fill");
-        var cursor = await ecsEventsService.FindAll(cancellationToken);
-        await cursor.ForEachAsync(async m =>
-        {
-            logger.LogInformation("Back-filling {MessageId}", m.MessageId);
-            try
-            {
-                await ProcessMessageAsync(m.MessageId, m.Body, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Back-fill for message {MessageId} failed", m.MessageId);
-            }
-        }, cancellationToken);
-        logger.LogInformation("Finished back-fill");
     }
 }

@@ -7,7 +7,6 @@ using Defra.Cdp.Backend.Api.Services.Deployments.Ecs;
 using Defra.Cdp.Backend.Api.Services.Deployments.Models;
 using Defra.Cdp.Backend.Api.Services.Entities;
 using Defra.Cdp.Backend.Api.Services.Entities.Model;
-using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.Snow.Models;
 using Defra.Cdp.Backend.Api.Utils.Clients;
 using Microsoft.Extensions.Logging.Abstractions;
