@@ -4,7 +4,6 @@ using Defra.Cdp.Backend.Api.Services.Deployments.Ecs.Models;
 using Defra.Cdp.Backend.Api.Services.Secrets.Models;
 using Defra.Cdp.Backend.Api.Services.Snow.Models;
 using Defra.Cdp.Backend.Api.Services.TestSuites.Models;
-using Defra.Cdp.Backend.Api.Utils;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Bson.Serialization.IdGenerators;
@@ -161,7 +160,7 @@ public class Deployment
 
 public class Audit
 {
-    public List<Services.Entities.Model.Team> ServiceOwners { get; set; } = [];
+    public List<Entities.Model.Team> ServiceOwners { get; set; } = [];
     public UserServiceUser? User { get; set; }
 }
 

@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Defra.Cdp.Backend.Api.Utils.Auth;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;

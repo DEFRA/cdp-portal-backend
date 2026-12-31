@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Defra.Cdp.Backend.Api.Services.Entities.Model;
 using Defra.Cdp.Backend.Api.Utils.Auth;
-using Microsoft.AspNetCore.Http;
 
 namespace Defra.Cdp.Backend.Api.Tests.Utils.Auth;
 

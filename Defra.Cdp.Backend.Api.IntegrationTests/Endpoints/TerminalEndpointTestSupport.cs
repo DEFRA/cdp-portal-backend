@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Driver;
-using Moq;
+using NSubstitute;
 using Audit = Defra.Cdp.Backend.Api.Services.Audit.Audit;
 
 namespace Defra.Cdp.Backend.Api.IntegrationTests.Endpoints;
@@ -27,16 +27,9 @@ public class TerminalEndpointTestSupport(MongoContainerFixture fixture) : MongoT
         var mongoFactory = CreateMongoDbClientFactory();
         var loggerFactory = new NullLoggerFactory();
         var terminalService = new TerminalService(mongoFactory, loggerFactory);
-        var cwMock = new Mock<ICloudWatchMetricsService>();
-        var auditService = new AuditService(mongoFactory, cwMock.Object, loggerFactory);
-
-        cwMock
-            .Setup(s => s.RecordCount(
-                It.IsAny<string>(),
-                It.IsAny<Dictionary<string, string>>(),
-                It.IsAny<double>()))
-            .Verifiable();
-
+        var cwMock = Substitute.For<ICloudWatchMetricsService>();
+        var auditService = new AuditService(mongoFactory, cwMock, loggerFactory);
+        
         using var host = new HostBuilder()
             .ConfigureWebHost(webBuilder =>
             {

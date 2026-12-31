@@ -1,5 +1,4 @@
 using Defra.Cdp.Backend.Api.Services.Deployments.Models;
-using Org.BouncyCastle.Tls;
 using static Defra.Cdp.Backend.Api.Services.Deployments.Ecs.DeploymentStatus;
 
 namespace Defra.Cdp.Backend.Api.Tests.Services.Aws.Deployments;

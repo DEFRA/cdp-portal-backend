@@ -1,7 +1,6 @@
 using System.Text;
 using System.Text.Json;
 using Defra.Cdp.Backend.Api.Services.Github.Auth;
-using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 
 namespace Defra.Cdp.Backend.Api.Services.Github.Workflows;
 

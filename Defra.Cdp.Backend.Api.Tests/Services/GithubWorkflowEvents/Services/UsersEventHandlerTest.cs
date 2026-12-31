@@ -1,10 +1,7 @@
-using Defra.Cdp.Backend.Api.Services.Github.ScheduledTasks;
 using Defra.Cdp.Backend.Api.Services.GithubWorkflowEvents.Services;
-using Defra.Cdp.Backend.Api.Services.Teams;
 using Defra.Cdp.Backend.Api.Services.Users;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using Team = Defra.Cdp.Backend.Api.Services.Teams.Team;
 
 namespace Defra.Cdp.Backend.Api.Tests.Services.GithubWorkflowEvents.Services;
 

@@ -1,6 +1,5 @@
 using Defra.Cdp.Backend.Api.Models;
 using Defra.Cdp.Backend.Api.Services.FeatureToggles;
-using Defra.Cdp.Backend.Api.Utils.Auditing;
 using Defra.Cdp.Backend.Api.Services.Deployments;
 
 namespace Defra.Cdp.Backend.Api.Services.AutoDeploymentTriggers;

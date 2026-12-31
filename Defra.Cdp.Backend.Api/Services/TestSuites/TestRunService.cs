@@ -5,7 +5,6 @@ using Defra.Cdp.Backend.Api.Services.Scheduler.TestSuiteDeployment;
 using Defra.Cdp.Backend.Api.Services.TestSuites.Models;
 using Defra.Cdp.Backend.Api.Services.Usage;
 using Defra.Cdp.Backend.Api.Utils;
-using MongoDB.Bson;
 using MongoDB.Driver;
 using InsertOneOptions = MongoDB.Driver.InsertOneOptions;
 
